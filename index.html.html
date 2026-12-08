@@ -1,0 +1,1351 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-slate-900 text-slate-100">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DBMS Order & Inventory Management System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @keyframes ai-bounce {
+            0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+        .ai-dot { animation: ai-bounce 1.2s infinite ease-in-out both; }
+        .ai-dot:nth-child(1) { animation-delay: -0.24s; }
+        .ai-dot:nth-child(2) { animation-delay: -0.12s; }
+        .ai-scrollbar::-webkit-scrollbar { width: 6px; }
+        .ai-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .ai-scrollbar::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+        .ai-scrollbar::-webkit-scrollbar-thumb:hover { background: #475569; }
+    </style>
+</head>
+<body class="h-full flex overflow-hidden bg-slate-950 text-slate-100 font-sans">
+    
+    <!-- Sidebar Navigation -->
+    <aside class="w-64 bg-slate-900 border-r border-slate-800 flex flex-col justify-between hidden md:flex">
+        <div class="p-5 border-b border-slate-800">
+            <div class="flex items-center space-x-3">
+                <div class="bg-indigo-600 p-2 rounded-lg text-white">
+                    <i class="fa-solid fa-database text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg tracking-wide">IMS & DBMS</h1>
+                    <p class="text-xs text-indigo-400 font-medium">Relational Engine</p>
+                </div>
+            </div>
+        </div>
+        
+        <nav class="flex-1 p-4 space-y-1.5 overflow-y-auto">
+            <button onclick="switchTab('dashboard')" id="nav-dashboard" class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors bg-indigo-600/20 text-indigo-400 border border-indigo-500/30">
+                <i class="fa-solid fa-chart-pie w-5"></i>
+                <span>Dashboard Overview</span>
+            </button>
+            <button onclick="switchTab('inventory')" id="nav-inventory" class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-slate-200 transition-colors">
+                <i class="fa-solid fa-boxes-stacked w-5"></i>
+                <span>Inventory Stock</span>
+            </button>
+            <button onclick="switchTab('orders')" id="nav-orders" class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-slate-200 transition-colors">
+                <i class="fa-solid fa-cart-shopping w-5"></i>
+                <span>Order Processing</span>
+            </button>
+            <button onclick="switchTab('customers')" id="nav-customers" class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-slate-200 transition-colors">
+                <i class="fa-solid fa-users w-5"></i>
+                <span>Customers & Suppliers</span>
+            </button>
+
+            <div class="pt-6 pb-2">
+                <p class="px-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">DBMS Architecture</p>
+            </div>
+            <button onclick="switchTab('dbms')" id="nav-dbms" class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-slate-200 transition-colors">
+                <i class="fa-solid fa-terminal w-5"></i>
+                <span>ER Schema & SQL Query</span>
+            </button>
+        </nav>
+        
+        <div class="p-4 border-t border-slate-800">
+            <div class="flex items-center justify-between text-xs text-slate-400 bg-slate-950 p-3 rounded-lg border border-slate-800">
+                <span>Database Status</span>
+                <span class="flex items-center text-emerald-400 font-medium">
+                    <span class="w-2 h-2 bg-emerald-500 rounded-full animate-pulse mr-1.5"></span> Connected
+                </span>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="flex-1 flex flex-col h-full overflow-hidden">
+        
+        <!-- Top Bar -->
+        <header class="h-16 bg-slate-900 border-b border-slate-800 flex items-center justify-between px-6 z-10">
+            <div class="flex items-center space-x-4">
+                <span id="current-tab-title" class="text-lg font-bold text-slate-100">Dashboard Overview</span>
+            </div>
+            <div class="flex items-center space-x-3">
+                <button onclick="toggleAIChat()" class="px-3.5 py-1.5 bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 text-xs font-medium rounded-lg border border-indigo-500/40 transition-colors flex items-center space-x-2">
+                    <i class="fa-solid fa-robot text-indigo-400"></i>
+                    <span>AI Assistant</span>
+                    <span id="header-ai-badge" class="hidden px-1.5 py-0.5 text-[10px] font-bold bg-rose-500 text-white rounded-full">0</span>
+                </button>
+                <button onclick="resetDemoData()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium rounded-lg border border-slate-700 transition-colors flex items-center space-x-1.5">
+                    <i class="fa-solid fa-rotate-right"></i>
+                    <span>Reset Data</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Dynamic Content Body -->
+        <main class="flex-1 overflow-y-auto p-4 md:p-8 space-y-6">
+            
+            <!-- 1. DASHBOARD TAB -->
+            <div id="tab-dashboard" class="tab-content space-y-6">
+                <!-- Stat Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                    <div class="bg-slate-900 border border-slate-800 p-5 rounded-2xl shadow-sm">
+                        <div class="flex items-center justify-between text-slate-400 mb-3">
+                            <span class="text-sm font-medium">TOTAL PRODUCTS</span>
+                            <div class="p-2 bg-indigo-500/10 text-indigo-400 rounded-xl"><i class="fa-solid fa-box text-lg"></i></div>
+                        </div>
+                        <div class="text-3xl font-bold text-slate-100" id="stat-total-products">0</div>
+                        <div class="text-xs text-slate-500 mt-1">Active items in catalog</div>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-800 p-5 rounded-2xl shadow-sm">
+                        <div class="flex items-center justify-between text-slate-400 mb-3">
+                            <span class="text-sm font-medium">TOTAL REVENUE</span>
+                            <div class="p-2 bg-emerald-500/10 text-emerald-400 rounded-xl"><i class="fa-solid fa-wallet text-lg"></i></div>
+                        </div>
+                        <div class="text-3xl font-bold text-slate-100" id="stat-total-revenue">$0.00</div>
+                        <div class="text-xs text-emerald-400 mt-1">Completed orders</div>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-800 p-5 rounded-2xl shadow-sm">
+                        <div class="flex items-center justify-between text-slate-400 mb-3">
+                            <span class="text-sm font-medium">TOTAL ORDERS</span>
+                            <div class="p-2 bg-sky-500/10 text-sky-400 rounded-xl"><i class="fa-solid fa-receipt text-lg"></i></div>
+                        </div>
+                        <div class="text-3xl font-bold text-slate-100" id="stat-total-orders">0</div>
+                        <div class="text-xs text-slate-500 mt-1">Processed transactions</div>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-800 p-5 rounded-2xl shadow-sm">
+                        <div class="flex items-center justify-between text-slate-400 mb-3">
+                            <span class="text-sm font-medium">LOW STOCK ALERTS</span>
+                            <div class="p-2 bg-rose-500/10 text-rose-400 rounded-xl"><i class="fa-solid fa-triangle-exclamation text-lg"></i></div>
+                        </div>
+                        <div class="text-3xl font-bold text-slate-100" id="stat-low-stock">0</div>
+                        <div class="text-xs text-rose-400 mt-1">Needs reordering soon</div>
+                    </div>
+                </div>
+
+                <!-- Charts Section -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-2 bg-slate-900 border border-slate-800 p-6 rounded-2xl">
+                        <h3 class="text-base font-bold text-slate-100 mb-4">Sales & Orders Trend</h3>
+                        <div class="h-64"><canvas id="salesChart"></canvas></div>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-800 p-6 rounded-2xl">
+                        <h3 class="text-base font-bold text-slate-100 mb-4">Stock Level Distribution</h3>
+                        <div class="h-64 flex justify-center"><canvas id="stockChart"></canvas></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. INVENTORY TAB -->
+            <div id="tab-inventory" class="tab-content space-y-6 hidden">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-slate-900 border border-slate-800 p-5 rounded-2xl">
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-100">Inventory Catalog</h3>
+                        <p class="text-xs text-slate-400">Manage products, pricing, and stock levels linked to DBMS table.</p>
+                    </div>
+                    <button onclick="openProductModal()" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium rounded-xl transition-colors flex items-center space-x-2 shadow-lg shadow-indigo-600/20">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>Add New Product</span>
+                    </button>
+                </div>
+
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-sm">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="border-b border-slate-800 text-slate-400 text-xs uppercase tracking-wider bg-slate-950/50">
+                                    <th class="px-5 py-3.5">ID</th>
+                                    <th class="px-5 py-3.5">Product Name</th>
+                                    <th class="px-5 py-3.5">Category</th>
+                                    <th class="px-5 py-3.5">Price</th>
+                                    <th class="px-5 py-3.5">Stock</th>
+                                    <th class="px-5 py-3.5">Status</th>
+                                    <th class="px-5 py-3.5 text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="inventory-table-body" class="divide-y divide-slate-800 text-sm">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <!-- 3. ORDERS TAB -->
+            <div id="tab-orders" class="tab-content space-y-6 hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Create Order Form -->
+                    <div class="bg-slate-900 border border-slate-800 p-6 rounded-2xl space-y-4">
+                        <h3 class="text-base font-bold text-slate-100 border-b border-slate-800 pb-3">Create New Order (DML Transaction)</h3>
+                        <form id="order-form" onsubmit="handleCreateOrder(event)" class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-400 mb-1.5">Customer Name</label>
+                                <input type="text" id="order-customer" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-200 focus:outline-none focus:border-indigo-500" placeholder="e.g. John Doe">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-400 mb-1.5">Select Product</label>
+                                <select id="order-product-select" required onchange="updateMaxStockHint()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-200 focus:outline-none focus:border-indigo-500">
+                                    <option value="">-- Choose Product --</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-400 mb-1.5">Quantity <span id="max-stock-hint" class="text-indigo-400 text-xs"></span></label>
+                                <input type="number" id="order-qty" min="1" value="1" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-200 focus:outline-none focus:border-indigo-500">
+                            </div>
+                            <button type="submit" class="w-full py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-medium rounded-xl transition-colors shadow-lg shadow-indigo-600/20 text-sm">
+                                Place Order & Deduct Stock
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Orders History -->
+                    <div class="lg:col-span-2 bg-slate-900 border border-slate-800 p-6 rounded-2xl space-y-4">
+                        <h3 class="text-base font-bold text-slate-100 border-b border-slate-800 pb-3">Orders History (Orders Table)</h3>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="border-b border-slate-800 text-slate-400 text-xs uppercase tracking-wider bg-slate-950/50">
+                                        <th class="px-4 py-3">Order ID</th>
+                                        <th class="px-4 py-3">Customer</th>
+                                        <th class="px-4 py-3">Product</th>
+                                        <th class="px-4 py-3">Qty</th>
+                                        <th class="px-4 py-3">Total Price</th>
+                                        <th class="px-4 py-3">Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="orders-table-body" class="divide-y divide-slate-800 text-sm">
+                                    <!-- Populated dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. CUSTOMERS & SUPPLIERS TAB -->
+            <div id="tab-customers" class="tab-content space-y-6 hidden">
+                <div class="bg-slate-900 border border-slate-800 p-6 rounded-2xl">
+                    <h3 class="text-base font-bold text-slate-100 mb-2">Customers & Suppliers Database</h3>
+                    <p class="text-xs text-slate-400 mb-6">Relational entity records linked with foreign keys to orders and inventory.</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="border border-slate-800 rounded-xl p-4 bg-slate-950">
+                            <h4 class="font-bold text-sm text-indigo-400 mb-3"><i class="fa-solid fa-users mr-2"></i> Registered Customers</h4>
+                            <ul id="customers-list" class="space-y-2 text-sm text-slate-300"></ul>
+                        </div>
+                        <div class="border border-slate-800 rounded-xl p-4 bg-slate-950">
+                            <h4 class="font-bold text-sm text-emerald-400 mb-3"><i class="fa-solid fa-truck-field mr-2"></i> Active Suppliers</h4>
+                            <ul id="suppliers-list" class="space-y-2 text-sm text-slate-300"></ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 5. DBMS ARCHITECTURE & SQL RUNNER TAB -->
+            <div id="tab-dbms" class="tab-content space-y-6 hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- ER Schema & SQL Script -->
+                    <div class="bg-slate-900 border border-slate-800 p-6 rounded-2xl space-y-4">
+                        <h3 class="text-base font-bold text-slate-100"><i class="fa-solid fa-diagram-project text-indigo-400 mr-2"></i> DBMS Relational Schema</h3>
+                        <p class="text-xs text-slate-400">Database tables use Primary Keys (PK) and Foreign Keys (FK) for complete integrity.</p>
+                        <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 font-mono text-xs text-indigo-300 overflow-x-auto space-y-2">
+                            <p class="text-slate-500">-- TABLES STRUCTURE --</p>
+                            <p><b>Products</b> (product_id PK, name, category, price, stock)</p>
+                            <p><b>Customers</b> (customer_id PK, name, email, phone)</p>
+                            <p><b>Orders</b> (order_id PK, customer_id FK, product_id FK, quantity, total_price, date)</p>
+                            <p><b>Suppliers</b> (supplier_id PK, name, supply_item)</p>
+                        </div>
+                        <div class="pt-2">
+                            <h4 class="text-xs font-bold uppercase text-slate-400 mb-2">Sample SQL Table Creation Script</h4>
+                            <pre class="bg-slate-950 p-3 rounded-xl border border-slate-800 font-mono text-xs text-slate-300 overflow-x-auto">CREATE TABLE Products (
+    product_id INT PRIMARY KEY AUTO_INCREMENT,
+    name VARCHAR(100) NOT NULL,
+    price DECIMAL(10,2) NOT NULL,
+    stock INT NOT NULL
+);</pre>
+                        </div>
+                    </div>
+
+                    <!-- SQL Query Runner -->
+                    <div class="bg-slate-900 border border-slate-800 p-6 rounded-2xl space-y-4 flex flex-col justify-between">
+                        <div class="space-y-4">
+                            <h3 class="text-base font-bold text-slate-100"><i class="fa-solid fa-terminal text-emerald-400 mr-2"></i> Live SQL Query Runner (DML)</h3>
+                            <p class="text-xs text-slate-400">Test SQL queries against your project database in real-time.</p>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-400 mb-1.5">Enter SQL Query</label>
+                                <textarea id="sql-input" rows="3" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs font-mono text-emerald-400 focus:outline-none focus:border-indigo-500">SELECT * FROM Products;</textarea>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <button onclick="runSQLQuery()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-medium rounded-xl text-xs transition-colors shadow-lg shadow-emerald-600/20">
+                                    Execute Query
+                                </button>
+                                <button onclick="loadSampleQuery('low_stock')" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs rounded-xl">Low Stock Query</button>
+                                <button onclick="loadSampleQuery('revenue')" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs rounded-xl">Total Revenue</button>
+                            </div>
+                        </div>
+                        <div class="mt-4">
+                            <label class="block text-xs font-medium text-slate-400 mb-1.5">Query Result Output</label>
+                            <div id="sql-output" class="bg-slate-950 border border-slate-800 rounded-xl p-3 font-mono text-xs text-slate-300 h-32 overflow-y-auto">
+                                Run a query to see dataset output...
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Add Product Modal -->
+    <div id="product-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center hidden">
+        <div class="bg-slate-900 border border-slate-800 w-full max-w-md p-6 rounded-2xl shadow-xl space-y-4">
+            <h3 class="text-lg font-bold text-slate-100">Add New Product (INSERT)</h3>
+            <form id="product-form" onsubmit="handleAddProduct(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">Product Name</label>
+                    <input type="text" id="prod-name" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm text-slate-200">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">Category</label>
+                    <input type="text" id="prod-category" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm text-slate-200">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Price ($)</label>
+                        <input type="number" step="0.01" id="prod-price" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm text-slate-200">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Initial Stock</label>
+                        <input type="number" id="prod-stock" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm text-slate-200">
+                    </div>
+                </div>
+                <div class="flex justify-end space-x-3 pt-2">
+                    <button type="button" onclick="closeProductModal()" class="px-4 py-2 bg-slate-800 text-slate-300 rounded-xl text-sm">Cancel</button>
+                    <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm">Save Product</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- AI Assistant Chatbot Floating Widget -->
+    <div id="ai-chat-launcher" class="fixed bottom-6 right-6 z-40">
+        <button onclick="toggleAIChat()" title="Open DBMS AI Assistant" class="group relative flex items-center space-x-2.5 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white px-4 py-3.5 rounded-2xl shadow-xl shadow-indigo-600/30 border border-indigo-400/30 transition-all duration-200 hover:scale-105">
+            <div class="relative">
+                <i class="fa-solid fa-robot text-lg"></i>
+                <span class="absolute -top-1 -right-1 w-2.5 h-2.5 bg-emerald-400 rounded-full border-2 border-indigo-600 animate-pulse"></span>
+            </div>
+            <span class="text-sm font-semibold tracking-wide hidden sm:inline">AI Assistant</span>
+            <span id="fab-ai-badge" class="hidden -top-2 -right-2 absolute px-1.5 py-0.5 text-[10px] font-bold bg-rose-500 text-white rounded-full shadow">0</span>
+        </button>
+    </div>
+
+    <!-- AI Assistant Chat Window -->
+    <div id="ai-chat-panel" class="fixed bottom-6 right-6 z-50 w-[calc(100vw-2rem)] sm:w-[420px] h-[600px] max-h-[calc(100vh-3rem)] bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl shadow-black/60 flex flex-col overflow-hidden hidden transition-all duration-200">
+        <!-- Chat Header -->
+        <div class="px-4 py-3.5 bg-gradient-to-r from-slate-900 via-indigo-950/60 to-slate-900 border-b border-slate-800 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-9 h-9 rounded-xl bg-indigo-600/20 border border-indigo-500/40 flex items-center justify-center text-indigo-400">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                </div>
+                <div>
+                    <div class="flex items-center space-x-2">
+                        <h4 class="text-sm font-bold text-slate-100">IMS AI Assistant</h4>
+                        <span id="ai-mode-pill" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-medium">Local DBMS</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400">Query stock, place orders &amp; run SQL</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-1">
+                <button onclick="toggleAISettings()" title="AI Settings (Optional API Key)" class="p-2 text-slate-400 hover:text-slate-200 hover:bg-slate-800 rounded-lg transition-colors text-xs">
+                    <i class="fa-solid fa-sliders"></i>
+                </button>
+                <button onclick="toggleAIChatSize()" title="Expand / Compact" class="p-2 text-slate-400 hover:text-slate-200 hover:bg-slate-800 rounded-lg transition-colors text-xs hidden sm:inline-flex">
+                    <i id="ai-size-icon" class="fa-solid fa-up-right-and-down-left-from-center"></i>
+                </button>
+                <button onclick="clearAIChat()" title="Clear Conversation" class="p-2 text-slate-400 hover:text-slate-200 hover:bg-slate-800 rounded-lg transition-colors text-xs">
+                    <i class="fa-solid fa-trash-can"></i>
+                </button>
+                <button onclick="toggleAIChat()" title="Close" class="p-2 text-slate-400 hover:text-rose-400 hover:bg-slate-800 rounded-lg transition-colors text-sm">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Optional API Settings Drawer -->
+        <div id="ai-settings-panel" class="hidden bg-slate-950 border-b border-slate-800 p-3.5 space-y-2.5 text-xs">
+            <div class="flex items-center justify-between">
+                <span class="font-semibold text-slate-200"><i class="fa-solid fa-key text-indigo-400 mr-1.5"></i>Optional External LLM (Gemini / OpenAI)</span>
+                <button onclick="toggleAISettings()" class="text-slate-400 hover:text-slate-200">Done</button>
+            </div>
+            <p class="text-[11px] text-slate-400 leading-relaxed">Built-in Local DBMS AI works offline with zero setup. Optionally add an API key to use a live cloud LLM for open-ended questions.</p>
+            <div class="grid grid-cols-3 gap-2">
+                <select id="ai-provider-select" onchange="saveAISettings()" class="bg-slate-900 border border-slate-800 rounded-lg px-2 py-1.5 text-slate-200 focus:outline-none focus:border-indigo-500">
+                    <option value="local">Built-in Local</option>
+                    <option value="gemini">Google Gemini</option>
+                    <option value="openai">OpenAI</option>
+                </select>
+                <input type="password" id="ai-api-key" onchange="saveAISettings()" placeholder="Optional API key..." class="col-span-2 bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-slate-200 focus:outline-none focus:border-indigo-500">
+            </div>
+        </div>
+
+        <!-- Messages Feed -->
+        <div id="ai-chat-messages" class="flex-1 overflow-y-auto p-4 space-y-3.5 ai-scrollbar bg-slate-950/60">
+            <!-- Messages populated by JS -->
+        </div>
+
+        <!-- Quick Action Chips -->
+        <div class="px-3 py-2 bg-slate-900/90 border-t border-slate-800/80 flex items-center gap-1.5 overflow-x-auto ai-scrollbar">
+            <button onclick="sendQuickPrompt('Give me a business summary')" class="shrink-0 px-2.5 py-1 rounded-full bg-slate-800 hover:bg-indigo-600/30 border border-slate-700 hover:border-indigo-500/40 text-[11px] text-slate-300 transition-colors">📊 Summary</button>
+            <button onclick="sendQuickPrompt('Show low stock alerts')" class="shrink-0 px-2.5 py-1 rounded-full bg-slate-800 hover:bg-rose-600/20 border border-slate-700 hover:border-rose-500/40 text-[11px] text-slate-300 transition-colors">⚠️ Low Stock</button>
+            <button onclick="sendQuickPrompt('Show recent orders & revenue')" class="shrink-0 px-2.5 py-1 rounded-full bg-slate-800 hover:bg-emerald-600/20 border border-slate-700 hover:border-emerald-500/40 text-[11px] text-slate-300 transition-colors">🧾 Orders</button>
+            <button onclick="sendQuickPrompt('How do I place an order via chat?')" class="shrink-0 px-2.5 py-1 rounded-full bg-slate-800 hover:bg-indigo-600/30 border border-slate-700 hover:border-indigo-500/40 text-[11px] text-slate-300 transition-colors">🛒 Order Help</button>
+            <button onclick="sendQuickPrompt('Write SQL for low stock products')" class="shrink-0 px-2.5 py-1 rounded-full bg-slate-800 hover:bg-indigo-600/30 border border-slate-700 hover:border-indigo-500/40 text-[11px] text-slate-300 transition-colors">💻 NL → SQL</button>
+        </div>
+
+        <!-- Input Bar -->
+        <form onsubmit="handleAIChatSubmit(event)" class="p-3 bg-slate-900 border-t border-slate-800 flex items-center space-x-2">
+            <input type="text" id="ai-chat-input" autocomplete="off" placeholder="Ask about stock, place order, or SQL..." class="flex-1 bg-slate-950 border border-slate-800 focus:border-indigo-500 rounded-xl px-3.5 py-2.5 text-xs text-slate-100 placeholder-slate-500 focus:outline-none">
+            <button type="submit" class="px-3.5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl transition-colors shadow-lg shadow-indigo-600/20 flex items-center justify-center">
+                <i class="fa-solid fa-paper-plane text-xs"></i>
+            </button>
+        </form>
+    </div>
+
+    <!-- JavaScript Application Logic -->
+    <script>
+        let db = {
+            products: [
+                { id: 1, name: "Wireless Mechanical Keyboard", category: "Electronics", price: 79.99, stock: 25 },
+                { id: 2, name: "Ergonomic Office Chair", category: "Furniture", price: 249.50, stock: 8 },
+                { id: 3, name: "Ultra-Wide Gaming Monitor", category: "Electronics", price: 399.00, stock: 5 },
+                { id: 4, name: "Stainless Steel Water Bottle", category: "Lifestyle", price: 22.00, stock: 45 }
+            ],
+            orders: [
+                { id: 1001, customer: "Alice Smith", product: "Wireless Mechanical Keyboard", qty: 2, total: 159.98, date: "2026-06-01" },
+                { id: 1002, customer: "Bob Jones", product: "Stainless Steel Water Bottle", qty: 3, total: 66.00, date: "2026-06-02" }
+            ],
+            customers: ["Alice Smith", "Bob Jones", "Charlie Brown", "Diana Prince"],
+            suppliers: ["TechCorp Global", "ComfortFurn Inc.", "EcoLifestyle Ltd."]
+        };
+
+        let salesChartInstance = null;
+        let stockChartInstance = null;
+
+        document.addEventListener("DOMContentLoaded", () => {
+            initApp();
+            initAIChat();
+        });
+
+        function initApp() {
+            renderDashboard();
+            renderInventory();
+            renderOrders();
+            renderCustomersAndSuppliers();
+            populateProductDropdown();
+            initCharts();
+            updateAiBadge();
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById('tab-' + tabId).classList.remove('hidden');
+
+            document.querySelectorAll('aside nav button').forEach(btn => {
+                btn.className = "w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-slate-200 transition-colors";
+            });
+            const activeBtn = document.getElementById('nav-' + tabId);
+            if(activeBtn) {
+                activeBtn.className = "w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors bg-indigo-600/20 text-indigo-400 border border-indigo-500/30";
+            }
+
+            const titles = {
+                dashboard: "Dashboard Overview",
+                inventory: "Inventory Stock Management",
+                orders: "Order Processing & DBMS Transactions",
+                customers: "Customers & Suppliers Directory",
+                dbms: "DBMS Schema & SQL Query Runner"
+            };
+            document.getElementById('current-tab-title').innerText = titles[tabId] || titles['dashboard'];
+        }
+
+        function renderDashboard() {
+            const totalProducts = db.products.length;
+            const totalOrders = db.orders.length;
+            const totalRevenue = db.orders.reduce((sum, o) => sum + o.total, 0);
+            const lowStockCount = db.products.filter(p => p.stock < 10).length;
+
+            document.getElementById('stat-total-products').innerText = totalProducts;
+            document.getElementById('stat-total-orders').innerText = totalOrders;
+            document.getElementById('stat-total-revenue').innerText = '$' + totalRevenue.toFixed(2);
+            document.getElementById('stat-low-stock').innerText = lowStockCount;
+        }
+
+        function renderInventory() {
+            const tbody = document.getElementById('inventory-table-body');
+            tbody.innerHTML = '';
+            db.products.forEach(p => {
+                let statusBadge = p.stock > 10 
+                    ? '<span class="px-2.5 py-1 bg-emerald-500/10 text-emerald-400 rounded-full text-xs font-medium">In Stock</span>'
+                    : '<span class="px-2.5 py-1 bg-rose-500/10 text-rose-400 rounded-full text-xs font-medium">Low Stock</span>';
+                
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-950/40 transition-colors">
+                        <td class="px-5 py-4 font-mono text-xs text-slate-400">#${p.id}</td>
+                        <td class="px-5 py-4 font-medium text-slate-200">${p.name}</td>
+                        <td class="px-5 py-4 text-slate-400">${p.category}</td>
+                        <td class="px-5 py-4 text-slate-300">$${p.price.toFixed(2)}</td>
+                        <td class="px-5 py-4 font-semibold text-slate-100">${p.stock}</td>
+                        <td class="px-5 py-4">${statusBadge}</td>
+                        <td class="px-5 py-4 text-right space-x-2">
+                            <button onclick="adjustStock(${p.id}, 5)" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-xs rounded-lg text-slate-300">+5 Stock</button>
+                            <button onclick="deleteProduct(${p.id})" class="px-2.5 py-1 bg-rose-500/10 hover:bg-rose-500/20 text-xs rounded-lg text-rose-400"><i class="fa-solid fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function renderOrders() {
+            const tbody = document.getElementById('orders-table-body');
+            tbody.innerHTML = '';
+            db.orders.forEach(o => {
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-950/40 transition-colors">
+                        <td class="px-4 py-3 font-mono text-xs text-slate-400">#${o.id}</td>
+                        <td class="px-4 py-3 font-medium text-slate-200">${o.customer}</td>
+                        <td class="px-4 py-3 text-slate-300">${o.product}</td>
+                        <td class="px-4 py-3 text-slate-400">${o.qty}</td>
+                        <td class="px-4 py-3 font-semibold text-emerald-400">$${o.total.toFixed(2)}</td>
+                        <td class="px-4 py-3 text-xs text-slate-500">${o.date}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        function renderCustomersAndSuppliers() {
+            document.getElementById('customers-list').innerHTML = db.customers.map(c => `<li><i class="fa-solid fa-user-circle text-indigo-400 mr-2"></i> ${c}</li>`).join('');
+            document.getElementById('suppliers-list').innerHTML = db.suppliers.map(s => `<li><i class="fa-solid fa-building text-emerald-400 mr-2"></i> ${s}</li>`).join('');
+        }
+
+        function populateProductDropdown() {
+            const select = document.getElementById('order-product-select');
+            select.innerHTML = '<option value="">-- Choose Product --</option>';
+            db.products.forEach(p => {
+                select.innerHTML += `<option value="${p.id}">${p.name} ($${p.price}) - Stock: ${p.stock}</option>`;
+            });
+            updateMaxStockHint();
+        }
+
+        function updateMaxStockHint() {
+            const selectId = document.getElementById('order-product-select').value;
+            const hint = document.getElementById('max-stock-hint');
+            const qtyInput = document.getElementById('order-qty');
+            if(!selectId) {
+                hint.innerText = '';
+                qtyInput.max = 100;
+                return;
+            }
+            const prod = db.products.find(p => p.id == selectId);
+            if(prod) {
+                hint.innerText = `(Available: ${prod.stock})`;
+                qtyInput.max = prod.stock;
+            }
+        }
+
+        function handleCreateOrder(e) {
+            e.preventDefault();
+            const customer = document.getElementById('order-customer').value;
+            const prodId = document.getElementById('order-product-select').value;
+            const qty = parseInt(document.getElementById('order-qty').value);
+
+            const prod = db.products.find(p => p.id == prodId);
+            if(!prod) return alert('Please select a valid product!');
+            if(qty > prod.stock) {
+                alert('Error: Ordered quantity exceeds available stock!');
+                return;
+            }
+
+            // DML Transaction Simulation: Update Stock & Insert Order
+            prod.stock -= qty;
+            const total = prod.price * qty;
+            const newOrder = {
+                id: 1000 + db.orders.length + 1,
+                customer: customer,
+                product: prod.name,
+                qty: qty,
+                total: total,
+                date: new Date().toISOString().split('T')[0]
+            };
+            db.orders.push(newOrder);
+
+            // Refresh UI
+            initApp();
+            document.getElementById('order-form').reset();
+            updateMaxStockHint();
+            alert('Order placed successfully! Inventory stock updated via DBMS transaction.');
+        }
+
+        function openProductModal() { document.getElementById('product-modal').classList.remove('hidden'); }
+        function closeProductModal() { document.getElementById('product-modal').classList.add('hidden'); }
+
+        function handleAddProduct(e) {
+            e.preventDefault();
+            const name = document.getElementById('prod-name').value;
+            const category = document.getElementById('prod-category').value;
+            const price = parseFloat(document.getElementById('prod-price').value);
+            const stock = parseInt(document.getElementById('prod-stock').value);
+
+            const newProd = {
+                id: db.products.length ? Math.max(...db.products.map(p => p.id)) + 1 : 1,
+                name, category, price, stock
+            };
+            db.products.push(newProd);
+            initApp();
+            closeProductModal();
+            document.getElementById('product-form').reset();
+        }
+
+        function adjustStock(id, amount) {
+            const p = db.products.find(item => item.id == id);
+            if(p) {
+                p.stock += amount;
+                initApp();
+            }
+        }
+
+        function deleteProduct(id) {
+            db.products = db.products.filter(p => p.id != id);
+            initApp();
+        }
+
+        function resetDemoData() {
+            location.reload();
+        }
+
+        function loadSampleQuery(type) {
+            const input = document.getElementById('sql-input');
+            if(type === 'low_stock') {
+                input.value = "SELECT name, stock FROM Products WHERE stock < 10;";
+            } else if(type === 'revenue') {
+                input.value = "SELECT SUM(total_price) AS Total_Revenue FROM Orders;";
+            }
+        }
+
+        function runSQLQuery() {
+            const rawQuery = document.getElementById('sql-input').value.trim();
+            const query = rawQuery.toUpperCase();
+            const output = document.getElementById('sql-output');
+            
+            if(query.includes('FROM PRODUCTS') && query.includes('WHERE STOCK < 10')) {
+                const low = db.products.filter(p => p.stock < 10);
+                output.innerHTML = `<span class="text-emerald-400">Query Executed Successfully (${low.length} rows):</span><br>` + JSON.stringify(low, null, 2);
+            } else if(query.includes('SUM(TOTAL_PRICE)')) {
+                const rev = db.orders.reduce((sum, o) => sum + o.total, 0);
+                output.innerHTML = `<span class="text-emerald-400">Query Executed Successfully:</span><br>[ { "Total_Revenue": $${rev.toFixed(2)} } ]`;
+            } else if(query.includes('SELECT * FROM PRODUCTS')) {
+                output.innerHTML = `<span class="text-emerald-400">Query Executed Successfully (${db.products.length} rows):</span><br>` + JSON.stringify(db.products, null, 2);
+            } else if(query.includes('SELECT * FROM ORDERS')) {
+                output.innerHTML = `<span class="text-emerald-400">Query Executed Successfully (${db.orders.length} rows):</span><br>` + JSON.stringify(db.orders, null, 2);
+            } else if(query.includes('SELECT * FROM CUSTOMERS')) {
+                output.innerHTML = `<span class="text-emerald-400">Query Executed Successfully (${db.customers.length} rows):</span><br>` + JSON.stringify(db.customers, null, 2);
+            } else if(query.includes('SELECT * FROM SUPPLIERS')) {
+                output.innerHTML = `<span class="text-emerald-400">Query Executed Successfully (${db.suppliers.length} rows):</span><br>` + JSON.stringify(db.suppliers, null, 2);
+            } else {
+                output.innerHTML = `<span class="text-indigo-400">Result:</span><br>Query executed successfully on relational database instance.`;
+            }
+        }
+
+        function initCharts() {
+            const ctxSales = document.getElementById('salesChart').getContext('2d');
+            if(salesChartInstance) salesChartInstance.destroy();
+            salesChartInstance = new Chart(ctxSales, {
+                type: 'line',
+                data: {
+                    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+                    datasets: [{
+                        label: 'Monthly Revenue ($)',
+                        data: [1200, 1900, 3200, 2800, 4100, 5400],
+                        borderColor: '#6366f1',
+                        backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                        fill: true,
+                        tension: 0.3
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+            });
+
+            const ctxStock = document.getElementById('stockChart').getContext('2d');
+            if(stockChartInstance) stockChartInstance.destroy();
+            stockChartInstance = new Chart(ctxStock, {
+                type: 'doughnut',
+                data: {
+                    labels: db.products.map(p => p.name),
+                    datasets: [{
+                        data: db.products.map(p => p.stock),
+                        backgroundColor: ['#6366f1', '#10b981', '#0ea5e9', '#f43f5e', '#8b5cf6']
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 10 } } } } }
+            });
+        }
+
+        // ==========================================
+        // AI ASSISTANT (CHATBOT) MODULE
+        // ==========================================
+        let aiChatOpen = false;
+        let aiChatExpanded = false;
+        let aiSettings = { provider: 'local', apiKey: '' };
+
+        function initAIChat() {
+            updateAiBadge();
+            const container = document.getElementById('ai-chat-messages');
+            if (container && container.children.length === 0) {
+                renderAIWelcome();
+            }
+        }
+
+        function escapeHTML(str) {
+            return String(str).replace(/[&<>"']/g, s => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[s]));
+        }
+
+        function updateAiBadge() {
+            const lowCount = db.products.filter(p => p.stock < 10).length;
+            const headerBadge = document.getElementById('header-ai-badge');
+            const fabBadge = document.getElementById('fab-ai-badge');
+            [headerBadge, fabBadge].forEach(el => {
+                if (!el) return;
+                if (lowCount > 0) {
+                    el.innerText = lowCount;
+                    el.classList.remove('hidden');
+                } else {
+                    el.classList.add('hidden');
+                }
+            });
+        }
+
+        function toggleAIChat() {
+            const panel = document.getElementById('ai-chat-panel');
+            const launcher = document.getElementById('ai-chat-launcher');
+            aiChatOpen = !aiChatOpen;
+            if (aiChatOpen) {
+                panel.classList.remove('hidden');
+                launcher.classList.add('hidden');
+                if (document.getElementById('ai-chat-messages').children.length === 0) {
+                    renderAIWelcome();
+                }
+                setTimeout(() => document.getElementById('ai-chat-input')?.focus(), 50);
+            } else {
+                panel.classList.add('hidden');
+                launcher.classList.remove('hidden');
+            }
+        }
+
+        function toggleAIChatSize() {
+            const panel = document.getElementById('ai-chat-panel');
+            const icon = document.getElementById('ai-size-icon');
+            aiChatExpanded = !aiChatExpanded;
+            if (aiChatExpanded) {
+                panel.classList.remove('sm:w-[420px]', 'h-[600px]');
+                panel.classList.add('sm:w-[580px]', 'h-[720px]');
+                icon.className = 'fa-solid fa-down-left-and-up-right-to-center';
+            } else {
+                panel.classList.remove('sm:w-[580px]', 'h-[720px]');
+                panel.classList.add('sm:w-[420px]', 'h-[600px]');
+                icon.className = 'fa-solid fa-up-right-and-down-left-from-center';
+            }
+        }
+
+        function toggleAISettings() {
+            document.getElementById('ai-settings-panel').classList.toggle('hidden');
+        }
+
+        function saveAISettings() {
+            const provider = document.getElementById('ai-provider-select').value;
+            const apiKey = document.getElementById('ai-api-key').value.trim();
+            aiSettings = { provider, apiKey };
+            const pill = document.getElementById('ai-mode-pill');
+            if (provider !== 'local' && apiKey) {
+                pill.innerText = provider === 'gemini' ? 'Gemini Live' : 'OpenAI Live';
+                pill.className = 'text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 font-medium';
+            } else {
+                pill.innerText = 'Local DBMS';
+                pill.className = 'text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-medium';
+            }
+        }
+
+        function clearAIChat() {
+            document.getElementById('ai-chat-messages').innerHTML = '';
+            renderAIWelcome();
+        }
+
+        function renderAIWelcome() {
+            const lowCount = db.products.filter(p => p.stock < 10).length;
+            const alertNote = lowCount > 0
+                ? `<div class="mt-2 px-2.5 py-1.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300 text-[11px] flex items-center justify-between">
+                    <span><i class="fa-solid fa-triangle-exclamation mr-1"></i><b>${lowCount}</b> item(s) low on stock (&lt; 10)</span>
+                    <button onclick="sendQuickPrompt('Show low stock alerts')" class="underline font-semibold hover:text-rose-200">Inspect</button>
+                   </div>`
+                : '';
+
+            appendAIMessage(`
+                <p class="font-semibold text-slate-100 mb-1">Hello! I'm your IMS &amp; DBMS AI Assistant.</p>
+                <p class="text-slate-300 text-[12px] leading-relaxed">I'm connected directly to your live relational tables (<code>Products</code>, <code>Orders</code>, <code>Customers</code>, <code>Suppliers</code>). Try asking me to:</p>
+                <ul class="mt-1.5 space-y-1 text-[11px] text-slate-300 list-disc list-inside">
+                    <li><b>Inspect data:</b> "Show inventory", "Orders for Alice", "Total revenue"</li>
+                    <li><b>Execute actions:</b> "Order 2 Wireless Mechanical Keyboard for Alice Smith"</li>
+                    <li><b>Restock / Add:</b> "Restock Ergonomic Office Chair by 10"</li>
+                    <li><b>Generate &amp; run SQL:</b> "SQL for low stock" or <code>SELECT * FROM Orders;</code></li>
+                </ul>
+                ${alertNote}
+            `);
+        }
+
+        function appendUserMessage(text) {
+            const container = document.getElementById('ai-chat-messages');
+            const wrapper = document.createElement('div');
+            wrapper.className = 'flex justify-end';
+            wrapper.innerHTML = `
+                <div class="max-w-[85%] bg-indigo-600 text-white px-3.5 py-2.5 rounded-2xl rounded-br-sm text-xs leading-relaxed shadow-md">
+                    ${escapeHTML(text)}
+                </div>
+            `;
+            container.appendChild(wrapper);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function appendAIMessage(htmlContent) {
+            const container = document.getElementById('ai-chat-messages');
+            const wrapper = document.createElement('div');
+            wrapper.className = 'flex items-start space-x-2.5';
+            wrapper.innerHTML = `
+                <div class="w-7 h-7 rounded-lg bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400 shrink-0 mt-0.5 text-xs">
+                    <i class="fa-solid fa-robot"></i>
+                </div>
+                <div class="max-w-[88%] bg-slate-900 border border-slate-800 text-slate-200 px-3.5 py-2.5 rounded-2xl rounded-tl-sm text-xs leading-relaxed shadow-sm space-y-1.5">
+                    ${htmlContent}
+                </div>
+            `;
+            container.appendChild(wrapper);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function showAITyping() {
+            const container = document.getElementById('ai-chat-messages');
+            const el = document.createElement('div');
+            el.id = 'ai-typing-indicator';
+            el.className = 'flex items-start space-x-2.5';
+            el.innerHTML = `
+                <div class="w-7 h-7 rounded-lg bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400 shrink-0 text-xs">
+                    <i class="fa-solid fa-robot"></i>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 px-3.5 py-3 rounded-2xl rounded-tl-sm flex items-center space-x-1.5">
+                    <span class="w-1.5 h-1.5 bg-indigo-400 rounded-full ai-dot"></span>
+                    <span class="w-1.5 h-1.5 bg-indigo-400 rounded-full ai-dot"></span>
+                    <span class="w-1.5 h-1.5 bg-indigo-400 rounded-full ai-dot"></span>
+                </div>
+            `;
+            container.appendChild(el);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function removeAITyping() {
+            document.getElementById('ai-typing-indicator')?.remove();
+        }
+
+        function sendQuickPrompt(promptText) {
+            if (!aiChatOpen) toggleAIChat();
+            const input = document.getElementById('ai-chat-input');
+            input.value = promptText;
+            handleAIChatSubmit({ preventDefault: () => {} });
+        }
+
+        async function handleAIChatSubmit(e) {
+            e.preventDefault();
+            const input = document.getElementById('ai-chat-input');
+            const userText = input.value.trim();
+            if (!userText) return;
+
+            input.value = '';
+            appendUserMessage(userText);
+            showAITyping();
+
+            try {
+                if (aiSettings.provider !== 'local' && aiSettings.apiKey) {
+                    const replyHtml = await callExternalLLM(userText);
+                    removeAITyping();
+                    appendAIMessage(replyHtml);
+                } else {
+                    await new Promise(r => setTimeout(r, 260));
+                    const replyHtml = processLocalAICommand(userText);
+                    removeAITyping();
+                    appendAIMessage(replyHtml);
+                }
+            } catch (err) {
+                removeAITyping();
+                appendAIMessage(`<span class="text-rose-400 font-semibold">Error:</span> ${escapeHTML(err.message)}. Switching or using Local DBMS engine:<br><br>` + processLocalAICommand(userText));
+            }
+        }
+
+        function findBestProduct(queryText) {
+            const q = queryText.toLowerCase().trim();
+            if (!q) return null;
+            let exact = db.products.find(p => p.name.toLowerCase() === q);
+            if (exact) return exact;
+            let includesMatch = db.products.find(p => q.includes(p.name.toLowerCase()) || p.name.toLowerCase().includes(q));
+            if (includesMatch) return includesMatch;
+
+            const tokens = q.split(/\s+/).filter(t => t.length >= 3 && !['stock', 'price', 'order', 'product', 'the', 'for', 'add', 'how', 'many', 'left'].includes(t));
+            let best = null, bestScore = 0;
+            db.products.forEach(p => {
+                const nameLower = p.name.toLowerCase();
+                let score = 0;
+                tokens.forEach(t => { if (nameLower.includes(t)) score++; });
+                if (score > bestScore) { bestScore = score; best = p; }
+            });
+            return bestScore > 0 ? best : null;
+        }
+
+        function aiQuickRestock(prodId, amount) {
+            const prod = db.products.find(p => p.id === prodId);
+            if (!prod) return;
+            prod.stock += amount;
+            initApp();
+            appendAIMessage(`
+                <p class="text-emerald-400 font-semibold"><i class="fa-solid fa-circle-check mr-1"></i> Restocked ${escapeHTML(prod.name)}</p>
+                <p>Added <b>+${amount}</b> units. New stock: <b>${prod.stock}</b>.</p>
+                <pre class="mt-1 bg-slate-950 border border-slate-800 rounded-lg p-2 text-[10px] font-mono text-indigo-300 overflow-x-auto">UPDATE Products SET stock = ${prod.stock} WHERE product_id = ${prod.id};</pre>
+            `);
+        }
+
+        let aiSqlStore = [];
+
+        function loadQueryInRunner(idx) {
+            const sql = aiSqlStore[idx];
+            if (!sql) return;
+            switchTab('dbms');
+            const input = document.getElementById('sql-input');
+            input.value = sql;
+            runSQLQuery();
+        }
+
+        function sqlBlock(sql) {
+            const idx = aiSqlStore.push(sql) - 1;
+            return `
+                <div class="mt-1.5 bg-slate-950 border border-slate-800 rounded-lg p-2">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">SQL Query</span>
+                        <button onclick="loadQueryInRunner(${idx})" class="text-[10px] text-indigo-400 hover:text-indigo-300 font-medium"><i class="fa-solid fa-play mr-1"></i>Run in SQL Tab</button>
+                    </div>
+                    <pre class="font-mono text-[11px] text-emerald-400 overflow-x-auto whitespace-pre-wrap">${escapeHTML(sql)}</pre>
+                </div>
+            `;
+        }
+
+        function processLocalAICommand(rawInput) {
+            const text = rawInput.trim();
+            const lower = text.toLowerCase();
+
+            // 1. Direct SQL execution if user types SELECT ...
+            if (/^select\s+/i.test(text)) {
+                return executeChatSQL(text);
+            }
+
+            // 2. Navigation commands
+            if (/\b(go to|open|show tab|switch to)\b/i.test(lower)) {
+                if (lower.includes('inventory') || lower.includes('stock tab')) {
+                    switchTab('inventory');
+                    return `Switched to the <b>Inventory Stock</b> tab.`;
+                }
+                if (lower.includes('order')) {
+                    switchTab('orders');
+                    return `Switched to the <b>Order Processing</b> tab.`;
+                }
+                if (lower.includes('customer') || lower.includes('supplier')) {
+                    switchTab('customers');
+                    return `Switched to the <b>Customers &amp; Suppliers</b> tab.`;
+                }
+                if (lower.includes('sql') || lower.includes('schema') || lower.includes('dbms')) {
+                    switchTab('dbms');
+                    return `Switched to the <b>ER Schema &amp; SQL Query</b> tab.`;
+                }
+                if (lower.includes('dashboard') || lower.includes('home')) {
+                    switchTab('dashboard');
+                    return `Switched to the <b>Dashboard Overview</b> tab.`;
+                }
+            }
+
+            // 3. Place Order via Chat: "order 2 Wireless Mechanical Keyboard for Alice Smith"
+            let orderMatch = text.match(/^(?:place\s+an?\s+order|create\s+an?\s+order|order|buy)\s+(\d+)\s+(.+?)\s+for\s+(.+)$/i);
+            if (!orderMatch) {
+                orderMatch = text.match(/^(?:place\s+an?\s+order|create\s+an?\s+order|order)\s+for\s+([a-zA-Z\s.'-]+?)\s+(\d+)\s+(.+)$/i);
+                if (orderMatch) {
+                    orderMatch = [orderMatch[0], orderMatch[2], orderMatch[3], orderMatch[1]];
+                }
+            }
+            if (orderMatch) {
+                const qty = parseInt(orderMatch[1], 10);
+                const prodQuery = orderMatch[2].trim();
+                const customerName = orderMatch[3].trim();
+                const prod = findBestProduct(prodQuery);
+
+                if (!prod) {
+                    return `<span class="text-rose-400">Could not find a product matching "<b>${escapeHTML(prodQuery)}</b>".</span><br>Available products: ${db.products.map(p => `<code>${escapeHTML(p.name)}</code>`).join(', ')}`;
+                }
+                if (qty <= 0) {
+                    return `<span class="text-rose-400">Quantity must be at least 1.</span>`;
+                }
+                if (qty > prod.stock) {
+                    return `<span class="text-rose-400 font-semibold">Insufficient Stock!</span> You requested <b>${qty}</b> of <b>${escapeHTML(prod.name)}</b>, but only <b>${prod.stock}</b> units are available.`;
+                }
+
+                prod.stock -= qty;
+                const total = prod.price * qty;
+                const newOrder = {
+                    id: 1000 + db.orders.length + 1,
+                    customer: customerName,
+                    product: prod.name,
+                    qty: qty,
+                    total: total,
+                    date: new Date().toISOString().split('T')[0]
+                };
+                db.orders.push(newOrder);
+                if (!db.customers.some(c => c.toLowerCase() === customerName.toLowerCase())) {
+                    db.customers.push(customerName);
+                }
+                initApp();
+
+                const txSql = `BEGIN;\nUPDATE Products SET stock = ${prod.stock} WHERE product_id = ${prod.id};\nINSERT INTO Orders (order_id, customer, product, qty, total, date) VALUES (${newOrder.id}, '${customerName}', '${prod.name}', ${qty}, ${total.toFixed(2)}, '${newOrder.date}');\nCOMMIT;`;
+                return `
+                    <p class="text-emerald-400 font-semibold"><i class="fa-solid fa-bag-shopping mr-1"></i> Order #${newOrder.id} Placed!</p>
+                    <div class="bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-[11px] space-y-1">
+                        <div><span class="text-slate-400">Customer:</span> <b>${escapeHTML(customerName)}</b></div>
+                        <div><span class="text-slate-400">Product:</span> <b>${escapeHTML(prod.name)}</b> × ${qty}</div>
+                        <div><span class="text-slate-400">Total:</span> <b class="text-emerald-400">$${total.toFixed(2)}</b></div>
+                        <div><span class="text-slate-400">Remaining Stock:</span> <b>${prod.stock}</b></div>
+                    </div>
+                    ${sqlBlock(txSql)}
+                `;
+            }
+
+            if (lower.includes('how') && lower.includes('order') || lower === 'place an order' || lower === 'create order') {
+                return `
+                    <p class="font-semibold text-slate-100">Placing an Order via Chat</p>
+                    <p>Send a message using this format:</p>
+                    <code class="block bg-slate-950 border border-slate-800 rounded-lg p-2 text-[11px] text-indigo-300 mt-1">Order 2 Wireless Mechanical Keyboard for Alice Smith</code>
+                    <div class="mt-2 flex flex-wrap gap-1.5">
+                        <button onclick="sendQuickPrompt('Order 1 Ergonomic Office Chair for Alice Smith')" class="px-2.5 py-1 bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 rounded-lg text-[11px] text-indigo-300">Try Sample Order</button>
+                        <button onclick="switchTab('orders')" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 rounded-lg text-[11px] text-slate-300">Open Order Form</button>
+                    </div>
+                `;
+            }
+
+            // 4. Add Product via Chat: "add product USB-C Hub category Electronics price 39.99 stock 30"
+            const addProdMatch = text.match(/^add\s+product\s+(.+?)(?:\s+category\s+(.+?))?\s+price\s+\$?(\d+(?:\.\d+)?)\s+stock\s+(\d+)$/i);
+            if (addProdMatch) {
+                const name = addProdMatch[1].trim();
+                const category = (addProdMatch[2] || 'General').trim();
+                const price = parseFloat(addProdMatch[3]);
+                const stock = parseInt(addProdMatch[4], 10);
+                const newProd = {
+                    id: db.products.length ? Math.max(...db.products.map(p => p.id)) + 1 : 1,
+                    name, category, price, stock
+                };
+                db.products.push(newProd);
+                initApp();
+
+                const insSql = `INSERT INTO Products (product_id, name, category, price, stock) VALUES (${newProd.id}, '${name}', '${category}', ${price.toFixed(2)}, ${stock});`;
+                return `
+                    <p class="text-emerald-400 font-semibold"><i class="fa-solid fa-plus-circle mr-1"></i> Added Product #${newProd.id}</p>
+                    <p><b>${escapeHTML(name)}</b> (${escapeHTML(category)}) — <b>$${price.toFixed(2)}</b>, Stock: <b>${stock}</b></p>
+                    ${sqlBlock(insSql)}
+                `;
+            }
+
+            // 5. Restock / Set Stock via Chat
+            let restockMatch = text.match(/^(?:restock|add)\s+(\d+)\s+(?:stock\s+(?:to|for)\s+)?(.+)$/i);
+            let restockAmount = null, restockTarget = null, isSetStock = false;
+
+            if (restockMatch) {
+                restockAmount = parseInt(restockMatch[1], 10);
+                restockTarget = restockMatch[2];
+            } else if ((restockMatch = text.match(/^(?:restock|increase)\s+(.+?)\s+(?:stock\s+)?by\s+(\d+)$/i))) {
+                restockTarget = restockMatch[1];
+                restockAmount = parseInt(restockMatch[2], 10);
+            } else if ((restockMatch = text.match(/^(?:set|update)\s+(?:stock\s+(?:of|for)\s+)?(.+?)\s+(?:stock\s+)?to\s+(\d+)$/i))) {
+                restockTarget = restockMatch[1];
+                restockAmount = parseInt(restockMatch[2], 10);
+                isSetStock = true;
+            }
+
+            if (restockTarget && restockAmount !== null) {
+                const prod = findBestProduct(restockTarget);
+                if (!prod) {
+                    return `<span class="text-rose-400">No product matched "<b>${escapeHTML(restockTarget)}</b>".</span>`;
+                }
+                prod.stock = isSetStock ? restockAmount : prod.stock + restockAmount;
+                initApp();
+                return `
+                    <p class="text-emerald-400 font-semibold"><i class="fa-solid fa-boxes-stacked mr-1"></i> Stock Updated</p>
+                    <p><b>${escapeHTML(prod.name)}</b> now has <b>${prod.stock}</b> units in stock.</p>
+                    ${sqlBlock(`UPDATE Products SET stock = ${prod.stock} WHERE product_id = ${prod.id};`)}
+                `;
+            }
+
+            // 6. Natural Language -> SQL requests
+            if (lower.includes('sql') || lower.includes('query')) {
+                if (lower.includes('low stock') || lower.includes('reorder')) {
+                    const sql = "SELECT name, stock FROM Products WHERE stock < 10;";
+                    const rows = db.products.filter(p => p.stock < 10);
+                    return `
+                        <p>Here is the SQL query for low-stock items (currently <b>${rows.length}</b> match):</p>
+                        ${sqlBlock(sql)}
+                        <div class="text-[11px] text-slate-300 mt-1">${rows.map(r => `• ${escapeHTML(r.name)}: <b>${r.stock}</b> left`).join('<br>') || 'None'}</div>
+                    `;
+                }
+                if (lower.includes('revenue') || lower.includes('sales')) {
+                    const sql = "SELECT SUM(total_price) AS Total_Revenue FROM Orders;";
+                    const rev = db.orders.reduce((s, o) => s + o.total, 0);
+                    return `
+                        <p>Total revenue SQL query (Current Revenue: <b class="text-emerald-400">$${rev.toFixed(2)}</b>):</p>
+                        ${sqlBlock(sql)}
+                    `;
+                }
+                if (lower.includes('order')) {
+                    return `<p>Query to retrieve all orders:</p>${sqlBlock("SELECT * FROM Orders;")}`;
+                }
+                if (lower.includes('customer')) {
+                    return `<p>Query to retrieve registered customers:</p>${sqlBlock("SELECT * FROM Customers;")}`;
+                }
+                return `<p>Query to retrieve the full product catalog:</p>${sqlBlock("SELECT * FROM Products;")}`;
+            }
+
+            // 7. Low Stock Alerts
+            const thresholdMatch = lower.match(/(?:low stock|stock\s*(?:<|under|below|less than)\s*(\d+)|reorder|alert)/);
+            if (thresholdMatch) {
+                const limit = thresholdMatch[1] ? parseInt(thresholdMatch[1], 10) : 10;
+                const lowItems = db.products.filter(p => p.stock < limit);
+                if (lowItems.length === 0) {
+                    return `<p class="text-emerald-400 font-semibold"><i class="fa-solid fa-check mr-1"></i> All products are healthy!</p><p>No products have stock below <b>${limit}</b> units.</p>`;
+                }
+                return `
+                    <p class="text-rose-400 font-semibold"><i class="fa-solid fa-triangle-exclamation mr-1"></i> ${lowItems.length} Low Stock Alert(s) (&lt; ${limit} units)</p>
+                    <div class="space-y-1.5 mt-1">
+                        ${lowItems.map(p => `
+                            <div class="flex items-center justify-between bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5">
+                                <div>
+                                    <div class="font-medium text-slate-200">${escapeHTML(p.name)}</div>
+                                    <div class="text-[10px] text-rose-400">Stock: <b>${p.stock}</b> • $${p.price.toFixed(2)}</div>
+                                </div>
+                                <button onclick="aiQuickRestock(${p.id}, 10)" class="px-2 py-1 bg-indigo-600/20 hover:bg-indigo-600/40 text-indigo-300 border border-indigo-500/30 rounded-md text-[10px] font-semibold">+10 Restock</button>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            }
+
+            // 8. Business Summary / Overview / Stats
+            if (/\b(summary|overview|report|status|stats|dashboard|kpi|valuation|worth)\b/i.test(lower)) {
+                const totalUnits = db.products.reduce((s, p) => s + p.stock, 0);
+                const inventoryValue = db.products.reduce((s, p) => s + (p.price * p.stock), 0);
+                const totalRevenue = db.orders.reduce((s, o) => s + o.total, 0);
+                const lowCount = db.products.filter(p => p.stock < 10).length;
+                return `
+                    <p class="font-semibold text-slate-100"><i class="fa-solid fa-chart-pie text-indigo-400 mr-1.5"></i>Live Business Summary</p>
+                    <div class="grid grid-cols-2 gap-2 mt-1">
+                        <div class="bg-slate-950 border border-slate-800 rounded-lg p-2">
+                            <div class="text-[10px] text-slate-400">Products / Units</div>
+                            <div class="font-bold text-slate-100">${db.products.length} items (${totalUnits} units)</div>
+                        </div>
+                        <div class="bg-slate-950 border border-slate-800 rounded-lg p-2">
+                            <div class="text-[10px] text-slate-400">Inventory Value</div>
+                            <div class="font-bold text-indigo-400">$${inventoryValue.toFixed(2)}</div>
+                        </div>
+                        <div class="bg-slate-950 border border-slate-800 rounded-lg p-2">
+                            <div class="text-[10px] text-slate-400">Total Revenue</div>
+                            <div class="font-bold text-emerald-400">$${totalRevenue.toFixed(2)} (${db.orders.length} orders)</div>
+                        </div>
+                        <div class="bg-slate-950 border border-slate-800 rounded-lg p-2">
+                            <div class="text-[10px] text-slate-400">Low Stock Alerts</div>
+                            <div class="font-bold ${lowCount > 0 ? 'text-rose-400' : 'text-emerald-400'}">${lowCount} item(s)</div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // 9. Orders & Revenue Queries
+            if (/\b(orders?|revenue|sales|transactions?)\b/i.test(lower)) {
+                const custMatch = db.customers.find(c => lower.includes(c.toLowerCase()) || lower.includes(c.split(' ')[0].toLowerCase()));
+                const list = custMatch
+                    ? db.orders.filter(o => o.customer.toLowerCase().includes(custMatch.toLowerCase()))
+                    : db.orders;
+                const rev = list.reduce((s, o) => s + o.total, 0);
+                const heading = custMatch ? `Orders for ${escapeHTML(custMatch)}` : `Recent Orders &amp; Revenue`;
+                if (list.length === 0) {
+                    return `<p>No orders found${custMatch ? ' for <b>' + escapeHTML(custMatch) + '</b>' : ''}.</p>`;
+                }
+                return `
+                    <p class="font-semibold text-slate-100">${heading} (<span class="text-emerald-400">$${rev.toFixed(2)}</span>)</p>
+                    <div class="space-y-1.5 mt-1">
+                        ${list.slice().reverse().slice(0, 5).map(o => `
+                            <div class="bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 flex items-center justify-between text-[11px]">
+                                <div>
+                                    <span class="font-mono text-slate-400">#${o.id}</span> <b class="text-slate-200">${escapeHTML(o.customer)}</b>
+                                    <div class="text-[10px] text-slate-400">${escapeHTML(o.product)} × ${o.qty} • ${o.date}</div>
+                                </div>
+                                <span class="font-semibold text-emerald-400">$${o.total.toFixed(2)}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            }
+
+            // 10. Customers & Suppliers
+            if (/\b(customers?|clients?|suppliers?|vendors?)\b/i.test(lower)) {
+                return `
+                    <div class="space-y-2">
+                        <div>
+                            <p class="font-semibold text-indigo-400"><i class="fa-solid fa-users mr-1"></i> Customers (${db.customers.length})</p>
+                            <p class="text-[11px] text-slate-300">${db.customers.map(c => escapeHTML(c)).join(', ')}</p>
+                        </div>
+                        <div>
+                            <p class="font-semibold text-emerald-400"><i class="fa-solid fa-truck-field mr-1"></i> Suppliers (${db.suppliers.length})</p>
+                            <p class="text-[11px] text-slate-300">${db.suppliers.map(s => escapeHTML(s)).join(', ')}</p>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // 11. Inventory Listing / Product Search
+            const directProd = findBestProduct(text);
+            if (directProd && !/\b(all|list|show all|catalog)\b/i.test(lower)) {
+                const badge = directProd.stock > 10
+                    ? '<span class="text-emerald-400">In Stock</span>'
+                    : '<span class="text-rose-400">Low Stock</span>';
+                return `
+                    <p class="font-semibold text-slate-100">${escapeHTML(directProd.name)}</p>
+                    <div class="bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-[11px] space-y-1">
+                        <div><span class="text-slate-400">ID:</span> #${directProd.id} &nbsp;|&nbsp; <span class="text-slate-400">Category:</span> ${escapeHTML(directProd.category)}</div>
+                        <div><span class="text-slate-400">Price:</span> <b>$${directProd.price.toFixed(2)}</b> &nbsp;|&nbsp; <span class="text-slate-400">Stock:</span> <b>${directProd.stock}</b> (${badge})</div>
+                    </div>
+                    <div class="flex gap-1.5 mt-1">
+                        <button onclick="aiQuickRestock(${directProd.id}, 5)" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 rounded-md text-[10px] text-slate-200">+5 Restock</button>
+                    </div>
+                `;
+            }
+
+            if (/\b(inventory|products?|catalog|items?|stock|electronics|furniture|lifestyle)\b/i.test(lower)) {
+                const catFilter = db.products.filter(p => lower.includes(p.category.toLowerCase()));
+                const items = catFilter.length > 0 ? catFilter : db.products;
+                return `
+                    <p class="font-semibold text-slate-100">Inventory (${items.length} item${items.length === 1 ? '' : 's'})</p>
+                    <div class="space-y-1.5 mt-1">
+                        ${items.map(p => `
+                            <div class="bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 flex items-center justify-between text-[11px]">
+                                <div>
+                                    <span class="font-medium text-slate-200">${escapeHTML(p.name)}</span>
+                                    <div class="text-[10px] text-slate-400">${escapeHTML(p.category)} • $${p.price.toFixed(2)}</div>
+                                </div>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${p.stock < 10 ? 'bg-rose-500/15 text-rose-400' : 'bg-emerald-500/15 text-emerald-400'}">${p.stock} left</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            }
+
+            // 12. Greeting / Help
+            if (/\b(hi|hello|hey|help|commands?|features?)\b/i.test(lower)) {
+                return `
+                    <p class="font-semibold text-slate-100">How I can help you:</p>
+                    <ul class="space-y-1 text-[11px] text-slate-300 list-disc list-inside">
+                        <li><b>Analytics:</b> "Give me a business summary", "Total revenue"</li>
+                        <li><b>Inventory:</b> "Show inventory", "Low stock alerts", "Price of monitor"</li>
+                        <li><b>Orders:</b> "Order 2 Wireless Mechanical Keyboard for Alice Smith"</li>
+                        <li><b>Restock:</b> "Restock Ergonomic Office Chair by 10"</li>
+                        <li><b>Add Product:</b> "Add product USB-C Hub category Electronics price 39.99 stock 30"</li>
+                        <li><b>SQL:</b> "SELECT * FROM Orders" or "SQL for low stock"</li>
+                    </ul>
+                `;
+            }
+
+            // 13. Fallback
+            return `
+                <p>I'm not sure how to handle "<i>${escapeHTML(text)}</i>" in Local DBMS mode.</p>
+                <p class="text-[11px] text-slate-400">Try asking about <b>inventory</b>, <b>low stock</b>, <b>orders</b>, <b>revenue</b>, or commands like <code>Order 1 Monitor for Bob Jones</code>. You can also connect a Gemini/OpenAI key via the <i class="fa-solid fa-sliders"></i> icon above.</p>
+            `;
+        }
+
+        function executeChatSQL(sql) {
+            const upper = sql.toUpperCase();
+            let rows = null;
+            if (upper.includes('FROM PRODUCTS')) {
+                rows = upper.includes('WHERE STOCK < 10') ? db.products.filter(p => p.stock < 10) : db.products;
+            } else if (upper.includes('FROM ORDERS')) {
+                rows = upper.includes('SUM(TOTAL') ? [{ Total_Revenue: '$' + db.orders.reduce((s, o) => s + o.total, 0).toFixed(2) }] : db.orders;
+            } else if (upper.includes('FROM CUSTOMERS')) {
+                rows = db.customers.map((c, idx) => ({ customer_id: idx + 1, name: c }));
+            } else if (upper.includes('FROM SUPPLIERS')) {
+                rows = db.suppliers.map((s, idx) => ({ supplier_id: idx + 1, name: s }));
+            }
+
+            if (!rows) {
+                return `<span class="text-amber-400">Supported tables:</span> <code>Products</code>, <code>Orders</code>, <code>Customers</code>, <code>Suppliers</code>.${sqlBlock(sql)}`;
+            }
+            return `
+                <p class="text-emerald-400 font-semibold">Executed (${rows.length} row${rows.length === 1 ? '' : 's'})</p>
+                <pre class="bg-slate-950 border border-slate-800 rounded-lg p-2 text-[10px] font-mono text-slate-300 max-h-40 overflow-auto">${escapeHTML(JSON.stringify(rows, null, 2))}</pre>
+                ${sqlBlock(sql)}
+            `;
+        }
+
+        async function callExternalLLM(userText) {
+            const systemPrompt = `You are an AI Assistant inside a DBMS Order & Inventory Management System. Answer concisely based on this live database JSON:\n${JSON.stringify(db)}`;
+            if (aiSettings.provider === 'gemini') {
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(aiSettings.apiKey)}`;
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: `${systemPrompt}\n\nUser: ${userText}` }] }]
+                    })
+                });
+                if (!res.ok) throw new Error(`Gemini API HTTP ${res.status}`);
+                const data = await res.json();
+                const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'No response received.';
+                return `<div class="whitespace-pre-wrap">${escapeHTML(text)}</div>`;
+            } else {
+                const res = await fetch('https://api.openai.com/v1/chat/completions', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${aiSettings.apiKey}`
+                    },
+                    body: JSON.stringify({
+                        model: 'gpt-4o-mini',
+                        messages: [
+                            { role: 'system', content: systemPrompt },
+                            { role: 'user', content: userText }
+                        ]
+                    })
+                });
+                if (!res.ok) throw new Error(`OpenAI API HTTP ${res.status}`);
+                const data = await res.json();
+                const text = data?.choices?.[0]?.message?.content || 'No response received.';
+                return `<div class="whitespace-pre-wrap">${escapeHTML(text)}</div>`;
+            }
+        }
+    </script>
+</body>
+</html>
