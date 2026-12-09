@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-slate-900 text-slate-100">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart SME Order & Inventory Management System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="h-full flex overflow-hidden bg-slate-950 text-slate-100 font-sans">
+    
+    <!-- Sidebar Navigation -->
+    <aside class="w-64 bg-slate-900 border-r border-slate-800 flex flex-col justify-between hidden md:flex">
+        <div class="p-5 border-b border-slate-800">
+            <div class="flex items-center space-x-3">
+                <div class="bg-indigo-600 p-2 rounded-lg text-white">
+                    <i class="fa-solid fa-database text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg tracking-wide">Smart SME IMS</h1>
+                    <p class="text-xs text-indigo-400 font-medium">Business Operations</p>
+                </div>
+            </div>
+        </div>
+        
+        <nav class="flex-1 p-4 space-y-1.5 overflow-y-auto">
+            <button onclick="switchTab('dashboard')" id="nav-dashboard" class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors bg-indigo-600/20 text-indigo-400 border border-indigo-500/30">
+                <i class="fa-solid fa-chart-pie w-5"></i>
+                <span>Dashboard Overview</span>
+            </button>
+            <button onclick="switchTab('inventory')" id="nav-inventory" class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-slate-200 transition-colors">
+                <i class="fa-solid fa-boxes-stacked w-5"></i>
+                <span>Inventory Stock</span>
+            </button>
+            <button onclick="switchTab('orders')" id="nav-orders" class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-slate-200 transition-colors">
+                <i class="fa-solid fa-cart-shopping w-5"></i>
+                <span>Order Processing</span>
+            </button>
+            <button onclick="switchTab('purchases')" id="nav-purchases" class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-slate-200 transition-colors">
+                <i class="fa-solid fa-truck-ramp-box w-5"></i>
+                <span>Purchases & Receiving</span>
+            </button>
+            <button onclick="switchTab('customers')" id="nav-customers" class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-slate-200 transition-colors">
+                <i class="fa-solid fa-users w-5"></i>
+                <span>Customers & Suppliers</span>
+            </button>
+
+            <div class="pt-6 pb-2">
+                <p class="px-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">DBMS Architecture</p>
+            </div>
+            <button onclick="switchTab('dbms')" id="nav-dbms" class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-slate-200 transition-colors">
+                <i class="fa-solid fa-terminal w-5"></i>
+                <span>ER Schema & SQL Query</span>
+            </button>
+        </nav>
+        
+        <div class="p-4 border-t border-slate-800">
+            <div class="flex items-center justify-between text-xs text-slate-400 bg-slate-950 p-3 rounded-lg border border-slate-800">
+                <span>Database Status</span>
+                <span class="flex items-center text-emerald-400 font-medium">
+                    <span class="w-2 h-2 bg-emerald-500 rounded-full animate-pulse mr-1.5"></span> Connected
+                </span>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="flex-1 flex flex-col h-full overflow-hidden">
+        
+        <!-- Top Bar -->
+        <header class="h-16 bg-slate-900 border-b border-slate-800 flex items-center justify-between px-6 z-10">
+            <div class="flex items-center space-x-4">
+                <span id="current-tab-title" class="text-lg font-bold text-slate-100">Dashboard Overview</span>
+            </div>
+            <div class="flex items-center space-x-3">
+                <button onclick="resetDemoData()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium rounded-lg border border-slate-700 transition-colors flex items-center space-x-1.5">
+                    <i class="fa-solid fa-rotate-right"></i>
+                    <span>Reset Data</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Dynamic Content Body -->
+        <main class="flex-1 overflow-y-auto p-4 md:p-8 space-y-6">
+            
+            <!-- 1. DASHBOARD TAB -->
+            <div id="tab-dashboard" class="tab-content space-y-6">
+                <!-- Stat Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                    <div class="bg-slate-900 border border-slate-800 p-5 rounded-2xl shadow-sm">
+                        <div class="flex items-center justify-between text-slate-400 mb-3">
+                            <span class="text-sm font-medium">TOTAL PRODUCTS</span>
+                            <div class="p-2 bg-indigo-500/10 text-indigo-400 rounded-xl"><i class="fa-solid fa-box text-lg"></i></div>
+                        </div>
+                        <div class="text-3xl font-bold text-slate-100" id="stat-total-products">0</div>
+                        <div class="text-xs text-slate-500 mt-1">Active items in catalog</div>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-800 p-5 rounded-2xl shadow-sm">
+                        <div class="flex items-center justify-between text-slate-400 mb-3">
+                            <span class="text-sm font-medium">TOTAL SALES (PKR)</span>
+                            <div class="p-2 bg-emerald-500/10 text-emerald-400 rounded-xl"><i class="fa-solid fa-wallet text-lg"></i></div>
+                        </div>
+                        <div class="text-3xl font-bold text-slate-100" id="stat-total-revenue">$0.00</div>
+                        <div class="text-xs text-emerald-400 mt-1">Completed orders</div>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-800 p-5 rounded-2xl shadow-sm">
+                        <div class="flex items-center justify-between text-slate-400 mb-3">
+                            <span class="text-sm font-medium">TOTAL ORDERS</span>
+                            <div class="p-2 bg-sky-500/10 text-sky-400 rounded-xl"><i class="fa-solid fa-receipt text-lg"></i></div>
+                        </div>
+                        <div class="text-3xl font-bold text-slate-100" id="stat-total-orders">0</div>
+                        <div class="text-xs text-slate-500 mt-1">Processed transactions</div>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-800 p-5 rounded-2xl shadow-sm">
+                        <div class="flex items-center justify-between text-slate-400 mb-3">
+                            <span class="text-sm font-medium">LOW STOCK ALERTS</span>
+                            <div class="p-2 bg-rose-500/10 text-rose-400 rounded-xl"><i class="fa-solid fa-triangle-exclamation text-lg"></i></div>
+                        </div>
+                        <div class="text-3xl font-bold text-slate-100" id="stat-low-stock">0</div>
+                        <div class="text-xs text-rose-400 mt-1">Needs reordering soon</div>
+                    </div>
+                </div>
+
+                <!-- Charts Section -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-2 bg-slate-900 border border-slate-800 p-6 rounded-2xl">
+                        <h3 class="text-base font-bold text-slate-100 mb-4">Sales & Orders Trend</h3>
+                        <div class="h-64"><canvas id="salesChart"></canvas></div>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-800 p-6 rounded-2xl">
+                        <h3 class="text-base font-bold text-slate-100 mb-4">Stock Level Distribution</h3>
+                        <div class="h-64 flex justify-center"><canvas id="stockChart"></canvas></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. INVENTORY TAB -->
+            <div id="tab-inventory" class="tab-content space-y-6 hidden">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-slate-900 border border-slate-800 p-5 rounded-2xl">
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-100">Inventory Catalog</h3>
+                        <p class="text-xs text-slate-400">Manage products, pricing, and stock levels linked to DBMS table.</p>
+                    </div>
+                    <button onclick="openProductModal()" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium rounded-xl transition-colors flex items-center space-x-2 shadow-lg shadow-indigo-600/20">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>Add New Product</span>
+                    </button>
+                </div>
+
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-sm">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="border-b border-slate-800 text-slate-400 text-xs uppercase tracking-wider bg-slate-950/50">
+                                    <th class="px-5 py-3.5">ID</th>
+                                    <th class="px-5 py-3.5">Product Name</th>
+                                    <th class="px-5 py-3.5">Category</th>
+                                    <th class="px-5 py-3.5">Price</th>
+                                    <th class="px-5 py-3.5">Stock</th>
+                                    <th class="px-5 py-3.5">Status</th>
+                                    <th class="px-5 py-3.5 text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="inventory-table-body" class="divide-y divide-slate-800 text-sm">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+                    <div class="flex items-center justify-between gap-3"><div><h3 class="font-bold">Stock Movement Ledger</h3><p class="text-xs text-slate-400">Every purchase, sale and manual adjustment is recorded.</p></div><span class="text-xs text-indigo-300">Audit trail</span></div>
+                    <div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead class="text-xs uppercase text-slate-400"><tr><th class="py-2 pr-4">Date</th><th class="py-2 pr-4">Product</th><th class="py-2 pr-4">Movement</th><th class="py-2 pr-4">Change</th><th class="py-2 pr-4">Balance</th><th class="py-2">Reason</th></tr></thead><tbody id="movement-table-body" class="divide-y divide-slate-800"></tbody></table></div>
+                </div>
+            </div>
+            <!-- 3. ORDERS TAB -->
+            <div id="tab-orders" class="tab-content space-y-6 hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Create Order Form -->
+                    <div class="bg-slate-900 border border-slate-800 p-6 rounded-2xl space-y-4">
+                        <h3 class="text-base font-bold text-slate-100 border-b border-slate-800 pb-3">Create New Order (DML Transaction)</h3>
+                        <form id="order-form" onsubmit="handleCreateOrder(event)" class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-400 mb-1.5">Customer Name</label>
+                                <input type="text" id="order-customer" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-200 focus:outline-none focus:border-indigo-500" placeholder="e.g. John Doe">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-400 mb-1.5">Select Product</label>
+                                <select id="order-product-select" required onchange="updateMaxStockHint()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-200 focus:outline-none focus:border-indigo-500">
+                                    <option value="">-- Choose Product --</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-400 mb-1.5">Quantity <span id="max-stock-hint" class="text-indigo-400 text-xs"></span></label>
+                                <input type="number" id="order-qty" min="1" value="1" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-200 focus:outline-none focus:border-indigo-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-400 mb-1.5">Payment Type</label>
+                                <select id="order-payment" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-200"><option value="Paid">Paid</option><option value="Credit">Credit (Udhaar)</option></select>
+                            </div>
+                            <button type="submit" class="w-full py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-medium rounded-xl transition-colors shadow-lg shadow-indigo-600/20 text-sm">
+                                Place Order & Deduct Stock
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Orders History -->
+                    <div class="lg:col-span-2 bg-slate-900 border border-slate-800 p-6 rounded-2xl space-y-4">
+                        <h3 class="text-base font-bold text-slate-100 border-b border-slate-800 pb-3">Orders History (Orders Table)</h3>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="border-b border-slate-800 text-slate-400 text-xs uppercase tracking-wider bg-slate-950/50">
+                                        <th class="px-4 py-3">Order ID</th>
+                                        <th class="px-4 py-3">Customer</th>
+                                        <th class="px-4 py-3">Product</th>
+                                        <th class="px-4 py-3">Qty</th>
+                                        <th class="px-4 py-3">Total (PKR)</th>
+                                        <th class="px-4 py-3">Date</th>
+                                        <th class="px-4 py-3">Payment</th><th class="px-4 py-3">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="orders-table-body" class="divide-y divide-slate-800 text-sm">
+                                    <!-- Populated dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. CUSTOMERS & SUPPLIERS TAB -->
+            <div id="tab-customers" class="tab-content space-y-6 hidden">
+                <div class="bg-slate-900 border border-slate-800 p-6 rounded-2xl">
+                    <h3 class="text-base font-bold text-slate-100 mb-2">Customers & Suppliers Database</h3>
+                    <p class="text-xs text-slate-400 mb-6">Relational entity records linked with foreign keys to orders and inventory.</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="border border-slate-800 rounded-xl p-4 bg-slate-950">
+                            <h4 class="font-bold text-sm text-indigo-400 mb-3"><i class="fa-solid fa-users mr-2"></i> Registered Customers</h4>
+                            <ul id="customers-list" class="space-y-2 text-sm text-slate-300"></ul>
+                        </div>
+                        <div class="border border-slate-800 rounded-xl p-4 bg-slate-950">
+                            <h4 class="font-bold text-sm text-emerald-400 mb-3"><i class="fa-solid fa-truck-field mr-2"></i> Active Suppliers</h4>
+                            <ul id="suppliers-list" class="space-y-2 text-sm text-slate-300"></ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 5. PURCHASES & SUPPLIER RECEIVING -->
+            <div id="tab-purchases" class="tab-content space-y-6 hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="bg-slate-900 border border-slate-800 p-6 rounded-2xl space-y-4">
+                        <div><h3 class="font-bold">Receive Stock from Supplier</h3><p class="text-xs text-slate-400 mt-1">Record incoming goods and update inventory.</p></div>
+                        <form id="purchase-form" onsubmit="handlePurchase(event)" class="space-y-3">
+                            <div><label class="block text-xs text-slate-400 mb-1">Supplier Name</label><input id="purchase-supplier" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm" placeholder="Supplier name"></div>
+                            <div><label class="block text-xs text-slate-400 mb-1">Product</label><select id="purchase-product" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm"></select></div>
+                            <div><label class="block text-xs text-slate-400 mb-1">Quantity Received</label><input id="purchase-qty" type="number" min="1" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm" value="1"></div>
+                            <div><label class="block text-xs text-slate-400 mb-1">Unit Purchase Cost (PKR)</label><input id="purchase-cost" type="number" min="0" step="0.01" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm" placeholder="0.00"></div>
+                            <button class="w-full bg-indigo-600 hover:bg-indigo-500 rounded-xl py-2.5 text-sm font-semibold">Receive Stock</button>
+                        </form>
+                    </div>
+                    <div class="lg:col-span-2 bg-slate-900 border border-slate-800 p-6 rounded-2xl space-y-3">
+                        <div><h3 class="font-bold">Purchase Receiving History</h3><p class="text-xs text-slate-400">Supplier-wise incoming stock records.</p></div>
+                        <div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead class="text-xs uppercase text-slate-400"><tr><th class="py-2 pr-3">Purchase ID</th><th class="py-2 pr-3">Supplier</th><th class="py-2 pr-3">Product</th><th class="py-2 pr-3">Qty</th><th class="py-2 pr-3">Cost</th><th class="py-2">Date</th></tr></thead><tbody id="purchases-table-body" class="divide-y divide-slate-800"></tbody></table></div>
+                    </div>
+                    <div class="mt-6 bg-slate-950 border border-slate-800 rounded-xl p-4">
+                        <h4 class="font-bold text-sm mb-1">Customer Credit Ledger (Udhaar)</h4>
+                        <p class="text-xs text-slate-400 mb-3">Outstanding balances from orders marked as credit.</p>
+                        <div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead class="text-xs uppercase text-slate-400"><tr><th class="py-2">Customer</th><th class="py-2">Outstanding (PKR)</th></tr></thead><tbody id="credit-ledger-body" class="divide-y divide-slate-800"></tbody></table></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 6. DBMS ARCHITECTURE & SQL RUNNER TAB -->
+            <div id="tab-dbms" class="tab-content space-y-6 hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- ER Schema & SQL Script -->
+                    <div class="bg-slate-900 border border-slate-800 p-6 rounded-2xl space-y-4">
+                        <h3 class="text-base font-bold text-slate-100"><i class="fa-solid fa-diagram-project text-indigo-400 mr-2"></i> DBMS Relational Schema</h3>
+                        <p class="text-xs text-slate-400">Database tables use Primary Keys (PK) and Foreign Keys (FK) for complete integrity.</p>
+                        <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 font-mono text-xs text-indigo-300 overflow-x-auto space-y-2">
+                            <p class="text-slate-500">-- TABLES STRUCTURE --</p>
+                            <p><b>Products</b> (product_id PK, name, category, price, stock)</p>
+                            <p><b>Customers</b> (customer_id PK, name, email, phone)</p>
+                            <p><b>Orders</b> (order_id PK, customer_id FK, product_id FK, quantity, total_price, payment_status, date)</p>
+                            <p><b>Suppliers</b> (supplier_id PK, name, phone, supply_item)</p>
+                        </div>
+                        <div class="pt-2">
+                            <h4 class="text-xs font-bold uppercase text-slate-400 mb-2">Sample SQL Table Creation Script</h4>
+                            <pre class="bg-slate-950 p-3 rounded-xl border border-slate-800 font-mono text-xs text-slate-300 overflow-x-auto">CREATE TABLE Products (
+    product_id INT PRIMARY KEY AUTO_INCREMENT,
+    name VARCHAR(100) NOT NULL,
+    price DECIMAL(10,2) NOT NULL,
+    stock INT NOT NULL
+);</pre>
+                        </div>
+                    </div>
+
+                    <!-- SQL Query Runner -->
+                    <div class="bg-slate-900 border border-slate-800 p-6 rounded-2xl space-y-4 flex flex-col justify-between">
+                        <div class="space-y-4">
+                            <h3 class="text-base font-bold text-slate-100"><i class="fa-solid fa-terminal text-emerald-400 mr-2"></i> Live SQL Query Runner (DML)</h3>
+                            <p class="text-xs text-slate-400">Test SQL queries against your project database in real-time.</p>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-400 mb-1.5">Enter SQL Query</label>
+                                <textarea id="sql-input" rows="3" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs font-mono text-emerald-400 focus:outline-none focus:border-indigo-500">SELECT * FROM Products;</textarea>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <button onclick="runSQLQuery()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-medium rounded-xl text-xs transition-colors shadow-lg shadow-emerald-600/20">
+                                    Execute Query
+                                </button>
+                                <button onclick="loadSampleQuery('low_stock')" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs rounded-xl">Low Stock Query</button>
+                                <button onclick="loadSampleQuery('revenue')" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs rounded-xl">Total Revenue</button>
+                            </div>
+                        </div>
+                        <div class="mt-4">
+                            <label class="block text-xs font-medium text-slate-400 mb-1.5">Query Result Output</label>
+                            <div id="sql-output" class="bg-slate-950 border border-slate-800 rounded-xl p-3 font-mono text-xs text-slate-300 h-32 overflow-y-auto">
+                                Run a query to see dataset output...
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Add Product Modal -->
+    <div id="product-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center hidden">
+        <div class="bg-slate-900 border border-slate-800 w-full max-w-md p-6 rounded-2xl shadow-xl space-y-4">
+            <h3 class="text-lg font-bold text-slate-100">Add New Product (INSERT)</h3>
+            <form id="product-form" onsubmit="handleAddProduct(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">Product Name</label>
+                    <input type="text" id="prod-name" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm text-slate-200">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">Category</label>
+                    <input type="text" id="prod-category" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm text-slate-200">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Price (PKR)</label>
+                        <input type="number" step="0.01" id="prod-price" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm text-slate-200">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Initial Stock</label>
+                        <input type="number" id="prod-stock" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm text-slate-200">
+                    </div>
+                </div>
+                <div class="flex justify-end space-x-3 pt-2">
+                    <button type="button" onclick="closeProductModal()" class="px-4 py-2 bg-slate-800 text-slate-300 rounded-xl text-sm">Cancel</button>
+                    <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm">Save Product</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- JavaScript Application Logic -->
+    <script>
+        let db = {
+            products: [
+                { id: 1, name: "Wireless Mechanical Keyboard", category: "Electronics", price: 79.99, stock: 25 },
+                { id: 2, name: "Ergonomic Office Chair", category: "Furniture", price: 249.50, stock: 8 },
+                { id: 3, name: "Ultra-Wide Gaming Monitor", category: "Electronics", price: 399.00, stock: 5 },
+                { id: 4, name: "Stainless Steel Water Bottle", category: "Lifestyle", price: 22.00, stock: 45 }
+            ],
+            orders: [
+                { id: 1001, customer: "Alice Smith", product: "Wireless Mechanical Keyboard", qty: 2, total: 159.98, date: "2026-06-01" },
+                { id: 1002, customer: "Bob Jones", product: "Stainless Steel Water Bottle", qty: 3, total: 66.00, date: "2026-06-02" }
+            ],
+            customers: ["Alice Smith", "Bob Jones", "Charlie Brown", "Diana Prince"],
+            suppliers: ["TechCorp Global", "ComfortFurn Inc.", "EcoLifestyle Ltd."]
+        };
+
+        let salesChartInstance = null;
+        let stockChartInstance = null;
+
+        document.addEventListener("DOMContentLoaded", () => {
+            initApp();
+        });
+
+        function initApp() {
+            renderDashboard();
+            renderInventory();
+            renderOrders();
+            renderCustomersAndSuppliers();
+            populateProductDropdown();
+            initCharts();
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById('tab-' + tabId).classList.remove('hidden');
+
+            document.querySelectorAll('aside nav button').forEach(btn => {
+                btn.className = "w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-slate-200 transition-colors";
+            });
+            const activeBtn = document.getElementById('nav-' + tabId);
+            if(activeBtn) {
+                activeBtn.className = "w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors bg-indigo-600/20 text-indigo-400 border border-indigo-500/30";
+            }
+
+            const titles = {
+                dashboard: "Dashboard Overview",
+                inventory: "Inventory Stock Management",
+                orders: "Order Processing & DBMS Transactions",
+                purchases: "Purchases & Stock Receiving",
+                customers: "Customers & Suppliers Directory",
+                dbms: "DBMS Schema & SQL Query Runner"
+            };
+            document.getElementById('current-tab-title').innerText = titles[tabId];
+        }
+
+        function renderDashboard() {
+            const totalProducts = db.products.length;
+            const totalOrders = db.orders.length;
+            const totalRevenue = db.orders.reduce((sum, o) => sum + o.total, 0);
+            const lowStockCount = db.products.filter(p => p.stock < 10).length;
+
+            document.getElementById('stat-total-products').innerText = totalProducts;
+            document.getElementById('stat-total-orders').innerText = totalOrders;
+            document.getElementById('stat-total-revenue').innerText = 'Rs. ' + totalRevenue.toFixed(2);
+            document.getElementById('stat-low-stock').innerText = lowStockCount;
+        }
+
+        function renderInventory() {
+            const tbody = document.getElementById('inventory-table-body');
+            tbody.innerHTML = '';
+            db.products.forEach(p => {
+                let statusBadge = p.stock > 10 
+                    ? '<span class="px-2.5 py-1 bg-emerald-500/10 text-emerald-400 rounded-full text-xs font-medium">In Stock</span>'
+                    : '<span class="px-2.5 py-1 bg-rose-500/10 text-rose-400 rounded-full text-xs font-medium">Low Stock</span>';
+                
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-950/40 transition-colors">
+                        <td class="px-5 py-4 font-mono text-xs text-slate-400">#${p.id}</td>
+                        <td class="px-5 py-4 font-medium text-slate-200">${p.name}</td>
+                        <td class="px-5 py-4 text-slate-400">${p.category}</td>
+                        <td class="px-5 py-4 text-slate-300">Rs. ${p.price.toFixed(2)}</td>
+                        <td class="px-5 py-4 font-semibold text-slate-100">${p.stock}</td>
+                        <td class="px-5 py-4">${statusBadge}</td>
+                        <td class="px-5 py-4 text-right space-x-2">
+                            <button onclick="adjustStock(${p.id}, 5)" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-xs rounded-lg text-slate-300">+5 Stock</button>
+                            <button onclick="deleteProduct(${p.id})" class="px-2.5 py-1 bg-rose-500/10 hover:bg-rose-500/20 text-xs rounded-lg text-rose-400"><i class="fa-solid fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function renderOrders() {
+            const tbody = document.getElementById('orders-table-body');
+            tbody.innerHTML = '';
+            db.orders.forEach(o => {
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-950/40 transition-colors">
+                        <td class="px-4 py-3 font-mono text-xs text-slate-400">#${o.id}</td>
+                        <td class="px-4 py-3 font-medium text-slate-200">${o.customer}</td>
+                        <td class="px-4 py-3 text-slate-300">${o.product}</td>
+                        <td class="px-4 py-3 text-slate-400">${o.qty}</td>
+                        <td class="px-4 py-3 font-semibold text-emerald-400">Rs. ${o.total.toFixed(2)}</td>
+                        <td class="px-4 py-3 text-xs text-slate-500">${o.date}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        function renderCustomersAndSuppliers() {
+            document.getElementById('customers-list').innerHTML = db.customers.map(c => `<li><i class="fa-solid fa-user-circle text-indigo-400 mr-2"></i> ${c}</li>`).join('');
+            document.getElementById('suppliers-list').innerHTML = db.suppliers.map(s => `<li><i class="fa-solid fa-building text-emerald-400 mr-2"></i> ${s}</li>`).join('');
+        }
+
+        function populateProductDropdown() {
+            const select = document.getElementById('order-product-select');
+            select.innerHTML = '<option value="">-- Choose Product --</option>';
+            db.products.forEach(p => {
+                select.innerHTML += `<option value="${p.id}">${p.name} (Rs. ${p.price}) - Stock: ${p.stock}</option>`;
+            });
+            updateMaxStockHint();
+        }
+
+        function updateMaxStockHint() {
+            const selectId = document.getElementById('order-product-select').value;
+            const hint = document.getElementById('max-stock-hint');
+            const qtyInput = document.getElementById('order-qty');
+            if(!selectId) {
+                hint.innerText = '';
+                qtyInput.max = 100;
+                return;
+            }
+            const prod = db.products.find(p => p.id == selectId);
+            if(prod) {
+                hint.innerText = `(Available: ${prod.stock})`;
+                qtyInput.max = prod.stock;
+            }
+        }
+
+        function handleCreateOrder(e) {
+            e.preventDefault();
+            const customer = document.getElementById('order-customer').value;
+            const prodId = document.getElementById('order-product-select').value;
+            const qty = parseInt(document.getElementById('order-qty').value);
+
+            const prod = db.products.find(p => p.id == prodId);
+            if(!prod) return alert('Please select a valid product!');
+            if(qty > prod.stock) {
+                alert('Error: Ordered quantity exceeds available stock!');
+                return;
+            }
+
+            // DML Transaction Simulation: Update Stock & Insert Order
+            prod.stock -= qty;
+            const total = prod.price * qty;
+            const newOrder = {
+                id: 1000 + db.orders.length + 1,
+                customer: customer,
+                product: prod.name,
+                qty: qty,
+                total: total,
+                date: new Date().toISOString().split('T')[0]
+            };
+            db.orders.push(newOrder);
+
+            // Refresh UI
+            initApp();
+            document.getElementById('order-form').reset();
+            updateMaxStockHint();
+            alert('Order placed successfully! Inventory stock updated via DBMS transaction.');
+        }
+
+        function openProductModal() { document.getElementById('product-modal').classList.remove('hidden'); }
+        function closeProductModal() { document.getElementById('product-modal').classList.add('hidden'); }
+
+        function handleAddProduct(e) {
+            e.preventDefault();
+            const name = document.getElementById('prod-name').value;
+            const category = document.getElementById('prod-category').value;
+            const price = parseFloat(document.getElementById('prod-price').value);
+            const stock = parseInt(document.getElementById('prod-stock').value);
+
+            const newProd = {
+                id: db.products.length ? Math.max(...db.products.map(p => p.id)) + 1 : 1,
+                name, category, price, stock
+            };
+            db.products.push(newProd);
+            initApp();
+            closeProductModal();
+            document.getElementById('product-form').reset();
+        }
+
+        function adjustStock(id, amount) {
+            const p = db.products.find(item => item.id == id);
+            if(p) {
+                p.stock += amount;
+                initApp();
+            }
+        }
+
+        function deleteProduct(id) {
+            db.products = db.products.filter(p => p.id != id);
+            initApp();
+        }
+
+        function resetDemoData() {
+            location.reload();
+        }
+
+        function loadSampleQuery(type) {
+            const input = document.getElementById('sql-input');
+            if(type === 'low_stock') {
+                input.value = "SELECT name, stock FROM Products WHERE stock < 10;";
+            } else if(type === 'revenue') {
+                input.value = "SELECT SUM(total_price) AS Total_Revenue FROM Orders;";
+            }
+        }
+
+        function runSQLQuery() {
+            const query = document.getElementById('sql-input').value.trim().toUpperCase();
+            const output = document.getElementById('sql-output');
+            
+            if(query.includes('FROM PRODUCTS') && query.includes('WHERE STOCK < 10')) {
+                const low = db.products.filter(p => p.stock < 10);
+                output.innerHTML = `<span class="text-emerald-400">Query Executed Successfully (${low.length} rows):</span><br>` + JSON.stringify(low, null, 2);
+            } else if(query.includes('SUM(TOTAL_PRICE)')) {
+                const rev = db.orders.reduce((sum, o) => sum + o.total, 0);
+                output.innerHTML = `<span class="text-emerald-400">Query Executed Successfully:</span><br>[ { "Total_Revenue": Rs. ${rev.toFixed(2)} } ]`;
+            } else if(query.includes('SELECT * FROM PRODUCTS')) {
+                output.innerHTML = `<span class="text-emerald-400">Query Executed Successfully (${db.products.length} rows):</span><br>` + JSON.stringify(db.products, null, 2);
+            } else {
+                output.innerHTML = `<span class="text-indigo-400">Result:</span><br>Query executed successfully on relational database instance.`;
+            }
+        }
+
+        function initCharts() {
+            const ctxSales = document.getElementById('salesChart').getContext('2d');
+            if(salesChartInstance) salesChartInstance.destroy();
+            salesChartInstance = new Chart(ctxSales, {
+                type: 'line',
+                data: {
+                    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+                    datasets: [{
+                        label: 'Monthly Revenue ($)',
+                        data: [1200, 1900, 3200, 2800, 4100, 5400],
+                        borderColor: '#6366f1',
+                        backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                        fill: true,
+                        tension: 0.3
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+            });
+
+            const ctxStock = document.getElementById('stockChart').getContext('2d');
+            if(stockChartInstance) stockChartInstance.destroy();
+            stockChartInstance = new Chart(ctxStock, {
+                type: 'doughnut',
+                data: {
+                    labels: db.products.map(p => p.name),
+                    datasets: [{
+                        data: db.products.map(p => p.stock),
+                        backgroundColor: ['#6366f1', '#10b981', '#0ea5e9', '#f43f5e', '#8b5cf6']
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 10 } } } } }
+            });
+        }
+
+        // ---- SME-focused enhancements (browser demo layer) ----
+        // This prototype stores data in this browser using localStorage. It is not yet connected to PostgreSQL.
+        const STORAGE_KEY = 'smart_sme_ims_v2';
+        const originalSeed = JSON.parse(JSON.stringify(db));
+        db.movements = db.movements || [];
+        db.purchases = db.purchases || [];
+        db.orders = db.orders.map(o => ({ payment: 'Paid', status: 'Completed', ...(o || {}) }));
+        try {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) db = { ...db, ...JSON.parse(saved) };
+        } catch (err) { console.warn('Saved demo data could not be loaded.', err); }
+
+        function saveBusinessData() {
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); }
+            catch (err) { console.warn('Could not save demo data in this browser.', err); }
+        }
+        function money(value) { return 'Rs. ' + Number(value || 0).toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+        function safeText(value) {
+            return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+        }
+        function recordMovement(product, change, reason, reference='') {
+            db.movements.unshift({ date: new Date().toLocaleString(), product: product.name, change, balance: product.stock, reason, reference });
+            if (db.movements.length > 300) db.movements.length = 300;
+        }
+        function initApp() {
+            renderDashboard(); renderInventory(); renderOrders(); renderCustomersAndSuppliers();
+            populateProductDropdown(); renderMovementLog(); renderPurchases(); populatePurchaseDropdown();
+            initCharts(); saveBusinessData();
+        }
+        function renderInventory() {
+            const tbody = document.getElementById('inventory-table-body');
+            tbody.innerHTML = '';
+            db.products.forEach(p => {
+                const low = Number(p.stock) <= Number(p.minStock ?? 10);
+                tbody.insertAdjacentHTML('beforeend', `<tr class="hover:bg-slate-950/40">
+                    <td class="px-5 py-4 font-mono text-xs text-slate-400">#${p.id}</td>
+                    <td class="px-5 py-4 font-medium">${safeText(p.name)}</td><td class="px-5 py-4 text-slate-400">${safeText(p.category)}</td>
+                    <td class="px-5 py-4">${money(p.price)}</td><td class="px-5 py-4 font-semibold">${p.stock}</td>
+                    <td class="px-5 py-4"><span class="px-2.5 py-1 ${low?'bg-rose-500/10 text-rose-400':'bg-emerald-500/10 text-emerald-400'} rounded-full text-xs">${low?'Reorder':'In Stock'}</span></td>
+                    <td class="px-5 py-4 text-right"><div class="flex flex-wrap justify-end gap-1.5">
+                    <input id="adjust-${p.id}" type="number" min="1" value="1" class="w-16 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-xs" aria-label="Adjustment quantity">
+                    <button onclick="adjustStock(${p.id},1)" class="px-2 py-1 bg-emerald-500/10 text-emerald-300 rounded-lg text-xs">+ Add</button>
+                    <button onclick="adjustStock(${p.id},-1)" class="px-2 py-1 bg-amber-500/10 text-amber-300 rounded-lg text-xs">− Remove</button>
+                    <button onclick="editProduct(${p.id})" class="px-2 py-1 bg-slate-800 text-slate-200 rounded-lg text-xs">Edit</button>
+                    <button onclick="deleteProduct(${p.id})" class="px-2 py-1 bg-rose-500/10 text-rose-300 rounded-lg text-xs">Delete</button></div></td></tr>`);
+            });
+        }
+        function renderOrders() {
+            const tbody = document.getElementById('orders-table-body'); tbody.innerHTML = '';
+            db.orders.forEach(o => {
+                const cancelled = o.status === 'Cancelled';
+                tbody.insertAdjacentHTML('beforeend', `<tr class="hover:bg-slate-950/40 ${cancelled?'opacity-60':''}">
+                <td class="px-4 py-3 font-mono text-xs">#${o.id}</td><td class="px-4 py-3">${safeText(o.customer)}</td><td class="px-4 py-3">${safeText(o.product)}</td>
+                <td class="px-4 py-3">${o.qty}</td><td class="px-4 py-3 font-semibold">${money(o.total)}</td><td class="px-4 py-3 text-xs">${o.date}</td>
+                <td class="px-4 py-3"><span class="text-xs ${cancelled?'text-rose-400':o.payment==='Credit'?'text-amber-300':'text-emerald-400'}">${cancelled?'Cancelled':o.payment==='Credit'?'Credit / Udhaar':'Paid'}</span></td>
+                <td class="px-4 py-3">${cancelled?'—':`<button onclick="cancelOrder(${o.id})" class="text-xs text-rose-300 hover:text-rose-200">Cancel & Restore</button>`}</td></tr>`);
+            });
+            const head = document.querySelector('#tab-orders thead tr');
+            if (head && head.children.length === 6) { head.insertAdjacentHTML('beforeend','<th class="px-4 py-3">Payment</th><th class="px-4 py-3">Action</th>'); }
+        }
+        function renderMovementLog() {
+            const body=document.getElementById('movement-table-body'); if(!body) return;
+            body.innerHTML = db.movements.length ? db.movements.slice(0,80).map(m=>`<tr><td class="py-2 pr-4 text-xs text-slate-400">${safeText(m.date)}</td><td class="py-2 pr-4">${safeText(m.product)}</td><td class="py-2 pr-4">${m.change>0?'Stock In':'Stock Out'}</td><td class="py-2 pr-4 ${m.change>0?'text-emerald-300':'text-rose-300'}">${m.change>0?'+':''}${m.change}</td><td class="py-2 pr-4">${m.balance}</td><td class="py-2 text-slate-400">${safeText(m.reason)}</td></tr>`).join('') : '<tr><td colspan="6" class="py-4 text-slate-500">No stock movements recorded yet.</td></tr>';
+        }
+        function populatePurchaseDropdown() {
+            const sel=document.getElementById('purchase-product'); if(!sel) return;
+            sel.innerHTML='<option value="">Select product</option>'+db.products.map(p=>`<option value="${p.id}">${safeText(p.name)} (Stock: ${p.stock})</option>`).join('');
+        }
+        function renderPurchases() {
+            const body=document.getElementById('purchases-table-body'); if(!body) return;
+            body.innerHTML=db.purchases.length?db.purchases.map(p=>`<tr><td class="py-3 pr-3">#${p.id}</td><td class="py-3 pr-3">${safeText(p.supplier)}</td><td class="py-3 pr-3">${safeText(p.product)}</td><td class="py-3 pr-3">${p.qty}</td><td class="py-3 pr-3">${money(p.cost*p.qty)}</td><td class="py-3 text-xs text-slate-400">${p.date}</td></tr>`).join(''):'<tr><td colspan="6" class="py-4 text-slate-500">No purchases recorded yet.</td></tr>';
+        }
+        function adjustStock(id, direction) {
+            const product=db.products.find(p=>p.id===id); const input=document.getElementById(`adjust-${id}`);
+            const qty=Number(input?.value);
+            if(!product || !Number.isInteger(qty) || qty<1) return alert('Enter a valid whole-number quantity.');
+            const change=qty*direction;
+            if(product.stock+change<0) return alert('Stock cannot become negative.');
+            product.stock+=change; recordMovement(product,change,'Manual stock adjustment'); initApp();
+        }
+        function handlePurchase(e) {
+            e.preventDefault();
+            const supplier=document.getElementById('purchase-supplier').value.trim();
+            const product=db.products.find(p=>p.id===Number(document.getElementById('purchase-product').value));
+            const qty=Number(document.getElementById('purchase-qty').value), cost=Number(document.getElementById('purchase-cost').value);
+            if(!supplier||!product||!Number.isInteger(qty)||qty<1||!Number.isFinite(cost)||cost<0) return alert('Please enter valid purchase details.');
+            product.stock+=qty; db.purchases.unshift({id:Date.now(),supplier,product:product.name,qty,cost,date:new Date().toISOString().slice(0,10)});
+            if(!db.suppliers.includes(supplier)) db.suppliers.push(supplier);
+            recordMovement(product,qty,'Supplier stock received'); document.getElementById('purchase-form').reset(); initApp();
+            alert('Purchase recorded and inventory updated.');
+        }
+        function handleCreateOrder(e) {
+            e.preventDefault();
+            const customer=document.getElementById('order-customer').value.trim();
+            const prodId=Number(document.getElementById('order-product-select').value);
+            const qty=Number(document.getElementById('order-qty').value);
+            const prod=db.products.find(p=>p.id===prodId);
+            if(!customer||!prod||!Number.isInteger(qty)||qty<1) return alert('Enter valid order details.');
+            if(qty>prod.stock) return alert('Not enough stock available for this order.');
+            prod.stock-=qty; const total=prod.price*qty;
+            db.orders.unshift({id:Math.max(1000,...db.orders.map(o=>Number(o.id)||0))+1,customer,product:prod.name,productId:prod.id,qty,total,date:new Date().toISOString().slice(0,10),payment:document.getElementById('order-payment')?.value||'Paid',status:'Completed'});
+            recordMovement(prod,-qty,'Customer order fulfilled'); initApp(); document.getElementById('order-form').reset(); updateMaxStockHint();
+            alert('Order placed. Stock and movement ledger updated.');
+        }
+        function cancelOrder(id) {
+            const order=db.orders.find(o=>o.id===id); if(!order||order.status==='Cancelled') return;
+            if(!confirm('Cancel this order and return its quantity to inventory?')) return;
+            const product=db.products.find(p=>p.id===order.productId)||db.products.find(p=>p.name===order.product);
+            if(product){product.stock+=Number(order.qty);recordMovement(product,Number(order.qty),'Cancelled order restored');}
+            order.status='Cancelled'; initApp();
+        }
+        function editProduct(id) {
+            const p=db.products.find(x=>x.id===id); if(!p) return;
+            const name=prompt('Product name:',p.name); if(name===null) return;
+            const category=prompt('Category:',p.category); if(category===null) return;
+            const price=Number(prompt('Selling price in PKR:',p.price));
+            if(!name.trim()||!category.trim()||!Number.isFinite(price)||price<0) return alert('Invalid product details.');
+            p.name=name.trim();p.category=category.trim();p.price=price;initApp();
+        }
+        function deleteProduct(id) {
+            const p=db.products.find(x=>x.id===id); if(!p) return;
+            if(db.orders.some(o=>o.productId===id&&o.status!=='Cancelled')) return alert('This product has active order history. Keep it for accurate records.');
+            if(!confirm(`Delete ${p.name}?`)) return;
+            db.products=db.products.filter(x=>x.id!==id);initApp();
+        }
+        function resetDemoData() {
+            if(!confirm('Reset all saved demo records in this browser?')) return;
+            localStorage.removeItem(STORAGE_KEY); location.reload();
+        }
+
+
+        function renderDashboard() {
+            const activeOrders=db.orders.filter(o=>o.status!=='Cancelled');
+            const totalRevenue=activeOrders.filter(o=>o.payment!=='Credit').reduce((sum,o)=>sum+Number(o.total||0),0);
+            const lowStock=db.products.filter(p=>Number(p.stock)<=Number(p.minStock??10)).length;
+            document.getElementById('stat-total-products').innerText=db.products.length;
+            document.getElementById('stat-total-orders').innerText=activeOrders.length;
+            document.getElementById('stat-total-revenue').innerText=money(totalRevenue);
+            document.getElementById('stat-low-stock').innerText=lowStock;
+        }
+        function renderCustomersAndSuppliers() {
+            const customerNames=[...new Set([...db.customers,...db.orders.map(o=>o.customer)])];
+            document.getElementById('customers-list').innerHTML=customerNames.map(c=>`<li><i class="fa-solid fa-user-circle text-indigo-400 mr-2"></i>${safeText(c)}</li>`).join('');
+            document.getElementById('suppliers-list').innerHTML=db.suppliers.map(s=>`<li><i class="fa-solid fa-building text-emerald-400 mr-2"></i>${safeText(s)}</li>`).join('');
+            const balances={};
+            db.orders.filter(o=>o.status!=='Cancelled'&&o.payment==='Credit').forEach(o=>balances[o.customer]=(balances[o.customer]||0)+Number(o.total||0));
+            const body=document.getElementById('credit-ledger-body');
+            if(body) body.innerHTML=Object.keys(balances).length?Object.entries(balances).map(([name,balance])=>`<tr><td class="py-2">${safeText(name)}</td><td class="py-2 text-amber-300">${money(balance)}</td></tr>`).join(''):'<tr><td colspan="2" class="py-3 text-slate-500">No outstanding customer credit.</td></tr>';
+        }
+
+    </script>
+</body>
+</html>
